@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ising Model · Phase-Transition Explorer</title>
+<style>
+:root{
+  --bg:#0d1017; --panel:#141923; --panel-2:#19202e; --line:#222938; --line-2:#2d364a;
+  --text:#e8eaf2; --muted:#8c94a8; --faint:#5f677a;
+  --up:#f2836b; --down:#5aa9f0; --crit:#f5c84c; --spin:#a98bf5; --glob:#4fd1a5; --meta:#f0a85a; --accent:#7c86f5;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+sub,sup{font-size:.72em;line-height:0}
+var{font-style:italic;font-family: Georgia,"Cambria Math","Times New Roman",serif;letter-spacing:0;text-transform:none}
+
+/* ---------- header ---------- */
+header{max-width:1420px;margin:0 auto;padding:26px 32px 6px;display:flex;align-items:baseline;justify-content:space-between;gap:16px;flex-wrap:wrap}
+header h1{margin:0;font-size:1.25rem;font-weight:600;letter-spacing:-.01em}
+header p{margin:3px 0 0;color:var(--muted);font-size:.88rem}
+header .unit-note{font-size:.76rem;color:var(--faint);white-space:nowrap}
+
+/* ---------- layout ---------- */
+main{max-width:1420px;margin:0 auto;padding:14px 32px 40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 20px;display:flex;flex-direction:column}
+.card-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px;min-height:28px;flex-wrap:wrap}
+.card-h h2{margin:0;font-size:.75rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.card-h .meta{font-size:.78rem;color:var(--faint);font-variant-numeric:tabular-nums}
+canvas{display:block;width:100%}
+#pd{height:410px;cursor:crosshair;outline:none;touch-action:none;border-radius:10px}
+#pd:focus-visible{box-shadow:0 0 0 2px var(--accent)}
+#fe{height:315px;border-radius:10px}
+.full{grid-column:1/-1}
+
+/* ---------- unified 3-plot response card ---------- */
+.trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border-top:1px solid var(--line);margin:2px -20px -6px;padding-top:14px}
+.trio-col{padding:0 20px}
+.trio-col + .trio-col{border-left:1px solid var(--line)}
+.trio-h{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;min-height:24px}
+.trio-h h3{margin:0;font-size:.82rem;font-weight:500;color:var(--text)}
+.trio-h h3 span{color:var(--muted);font-weight:400}
+.trio-h .meta{font-size:.76rem;color:var(--faint);font-variant-numeric:tabular-nums}
+.trio canvas{height:195px;border-radius:8px}
+
+/* ---------- legends ---------- */
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.75rem;color:var(--muted);margin-top:10px}
+.legend.inline{margin-top:0}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{display:inline-block;width:15px;height:0;border-top:2px solid}
+.dotk{display:inline-block;width:8px;height:8px;border-radius:50%}
+.bar{display:inline-block;width:44px;height:6px;border-radius:3px;background:linear-gradient(90deg,#4a86c9,#1e2433,#d0705c)}
+
+/* ---------- controls ---------- */
+.controls{display:flex;flex-direction:column;gap:11px;margin-top:auto;padding-top:14px;border-top:1px solid var(--line)}
+.sliders{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.sliders label{display:flex;align-items:center;gap:10px;font-size:.8rem;color:var(--muted)}
+.sl-k{white-space:nowrap;min-width:34px}
+.sliders input{flex:1;accent-color:var(--accent);height:4px;cursor:pointer}
+.sliders output{font-variant-numeric:tabular-nums;color:var(--text);min-width:50px;text-align:right;font-size:.82rem}
+.line{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+.line .k{font-size:.72rem;color:var(--faint);text-transform:uppercase;letter-spacing:.08em;margin-right:4px;min-width:48px}
+.spacer{flex:1}
+button{font:inherit;font-size:.79rem;color:var(--text);background:transparent;border:1px solid var(--line-2);border-radius:999px;padding:4px 12px;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+button:hover{border-color:#46507a;background:#1c2232}
+button.active{border-color:var(--accent);background:rgba(124,134,245,.18);color:#fff}
+button.stop{padding:4px 11px;color:#ffb4a4;border-color:rgba(242,131,107,.45);background:rgba(242,131,107,.08);display:none}
+button.stop.show{display:inline-flex;align-items:center;gap:5px}
+button.stop:hover{background:rgba(242,131,107,.16);border-color:var(--up)}
+.seg{display:inline-flex;border:1px solid var(--line-2);border-radius:999px;padding:2px;gap:2px}
+.seg button{border:none;padding:2px 11px;font-size:.76rem;color:var(--muted)}
+.seg button.on{background:#293150;color:#fff}
+.chk{display:inline-flex;align-items:center;gap:5px;font-size:.77rem;color:var(--muted);cursor:pointer;user-select:none}
+.chk input{accent-color:var(--accent);margin:0}
+
+/* ---------- info ---------- */
+.info{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.info-top{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.badge{font-size:.67rem;font-weight:700;letter-spacing:.08em;padding:2.5px 9px;border-radius:999px;border:1px solid currentColor}
+.info h3{margin:0;font-size:.96rem;font-weight:600}
+.info p{margin:7px 0 0;font-size:.86rem;color:#c3c8d6;line-height:1.52}
+.ehr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px}
+.ehr div{border:1px solid var(--line-2);border-radius:10px;padding:6px 10px;font-size:.72rem;color:var(--faint)}
+.ehr div b{display:block;font-size:.81rem;font-weight:600;color:var(--muted);margin-top:1px}
+.ehr .hot{border-color:rgba(242,131,107,.7);background:rgba(242,131,107,.08)} .ehr .hot b{color:var(--up)}
+.ehr .hot2{border-color:rgba(245,200,76,.7);background:rgba(245,200,76,.08)} .ehr .hot2 b{color:var(--crit)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.04)}
+.stats div{font-size:.72rem;color:var(--faint)}
+.stats b{display:block;font-size:.96rem;color:var(--text);font-weight:600;font-variant-numeric:tabular-nums;margin-top:1px}
+details{margin-top:10px}
+summary{cursor:pointer;font-size:.79rem;color:var(--accent);list-style:none;user-select:none;display:inline-flex;align-items:center;gap:5px}
+summary::-webkit-details-marker{display:none}
+summary::before{content:'▸';font-size:.75rem;transition:transform .15s}
+details[open] > summary::before{transform:rotate(90deg)}
+details .more{margin-top:8px}
+details .more p{margin:0 0 8px}
+.stats.small b{font-size:.88rem}
+.note{color:var(--crit)!important;font-size:.79rem!important}
+
+/* ---------- theory ---------- */
+.theory{padding:14px 20px}
+.theory summary{font-size:.84rem;color:var(--muted);font-weight:500}
+.theory[open] summary{color:var(--text)}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:.84rem;line-height:1.58;color:#c3c8d6}
+.cols h4{margin:0 0 6px;font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.cols ul{margin:4px 0;padding-left:18px}
+.cols li{margin-bottom:5px}
+.eq{display:block;font-family:Consolas,"Cambria Math",monospace;font-size:.79rem;color:#c9cdf7;background:#0f131c;border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin:6px 0 10px}
+code{font-family:Consolas,monospace;font-size:.81rem;color:#c9cdf7}
+
+@media (max-width:1100px){
+  main{grid-template-columns:1fr}
+  .trio{grid-template-columns:1fr;gap:16px}
+  .trio-col + .trio-col{border-left:none;border-top:1px solid var(--line);padding-top:14px}
+  .cols,.sliders{grid-template-columns:1fr}
+  .stats,.ehr{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Ising model · phase-transition explorer</h1>
+    <p>Explore how the free-energy landscape reshapes across first-order, second-order, and supercritical regimes.</p>
+  </div>
+  <span class="unit-note">Mean-field equation of state · <var>k</var><sub>B</sub> = 1, <var>T</var><sub>c</sub> = <var>zJ</var> = 1</span>
+</header>
+
+<main>
+  <!-- ============ PHASE DIAGRAM ============ -->
+  <section class="card">
+    <div class="card-h"><h2>Phase diagram · <var>m</var>(<var>T</var>, <var>h</var>)</h2><span class="meta">drag · click · arrow keys</span></div>
+    <canvas id="pd" tabindex="0" aria-label="Ising phase diagram with draggable pointer"></canvas>
+    <div class="legend" style="margin-bottom:12px">
+      <span><i class="sw" style="border-color:#fff;border-top-width:2.5px"></i>1st-order line</span>
+      <span><i class="dotk" style="background:var(--crit)"></i>critical point</span>
+      <span><i class="sw" style="border-color:var(--spin);border-top-style:dashed"></i>spinodal</span>
+      <span><i class="bar"></i>equilibrium <var>m</var></span>
+    </div>
+
+    <div class="controls">
+      <div class="sliders">
+        <label><span class="sl-k"><var>T</var> / <var>T</var><sub>c</sub></span><input type="range" id="sT" min="0.02" max="2" step="0.001"><output id="vT"></output></label>
+        <label><span class="sl-k"><var>h</var></span><input type="range" id="sH" min="-0.5" max="0.5" step="0.0005"><output id="vH"></output></label>
+      </div>
+      <div class="line"><span class="k">Tours</span>
+        <button data-p="first"  title="Sweep h at T = 0.6 Tc across the coexistence line: m jumps">1st order</button>
+        <button data-p="hyst"   title="Same sweep, but the system stays in its local minimum until the spinodal">Hysteresis</button>
+        <button data-p="second" title="Cool through Tc at h = 0: m grows continuously from zero">2nd order</button>
+        <button data-p="cross"  title="Sweep h at T = 1.4 Tc: smooth, no transition">Crossover</button>
+        <button data-p="around" title="Go from m < 0 to m > 0 around the critical point without a transition">Around <var>T</var><sub>c</sub></button>
+        <button id="stop" class="stop" title="Stop tour">■ Stop</button>
+      </div>
+      <div class="line"><span class="k">State</span>
+        <div class="seg" id="segMode"><button data-v="eq" class="on" title="Always occupies the global minimum">Equilibrium</button><button data-v="track" title="Follows the local minimum until it vanishes at the spinodal (hysteresis)">Local minimum</button></div>
+        <span class="spacer"></span>
+        <label class="chk" title="Snap pointer to h = 0, T = Tc, and the critical point"><input type="checkbox" id="snap" checked>Snap</label>
+        <label class="chk" title="Rescale energy axis so shallow barriers stay legible"><input type="checkbox" id="zoom" checked>Auto-zoom</label>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ FREE ENERGY ============ -->
+  <section class="card">
+    <div class="card-h"><h2>Free-energy landscape</h2>
+      <div class="seg" id="segView"><button data-v="landau" class="on" title="Landau potential f(m) = F(T,m) − h·m">Landau <var>f</var>(<var>m</var>) = <var>F</var> − <var>hm</var></button><button data-v="helm" title="Helmholtz free energy F(T,m) with supporting tangent of slope h">Helmholtz <var>F</var>(<var>m</var>)</button></div>
+    </div>
+    <canvas id="fe"></canvas>
+    <div class="legend">
+      <span><i class="dotk" style="background:var(--glob)"></i>global min</span>
+      <span><i class="dotk" style="border:2px solid var(--meta);width:9px;height:9px"></i>metastable min</span>
+      <span><i class="dotk" style="background:#9aa1bd;border-radius:2px;transform:rotate(45deg) scale(.85)"></i>barrier top</span>
+      <span><i class="dotk" style="background:radial-gradient(circle at 35% 35%,#fff,#f2836b)"></i>system state</span>
+    </div>
+    <div id="info" class="info"></div>
+  </section>
+
+  <!-- ============ UNIFIED RESPONSE PANEL ============ -->
+  <section class="card full">
+    <div class="card-h">
+      <h2>Equation of state &amp; response functions</h2>
+      <div class="legend inline">
+        <span><i class="sw" style="border-color:#d9dcff"></i>stable</span>
+        <span><i class="sw" style="border-color:#d9dcff;border-top-style:dashed;opacity:.6"></i>metastable</span>
+        <span><i class="sw" style="border-color:#7d849c;border-top-style:dotted"></i>unstable</span>
+        <span><i class="sw" style="border-color:rgba(255,255,255,.45)"></i>recent path</span>
+        <span><i class="dotk" style="background:#fff"></i>current state</span>
+      </div>
+    </div>
+    <div class="trio">
+      <div class="trio-col">
+        <div class="trio-h"><h3>Isotherm <span>· <var>m</var>(<var>h</var>)</span></h3><span class="meta" id="mMH"></span></div>
+        <canvas id="mh"></canvas>
+      </div>
+      <div class="trio-col">
+        <div class="trio-h"><h3>Thermal slice <span>· <var>m</var>(<var>T</var>)</span></h3><span class="meta" id="mMT"></span></div>
+        <canvas id="mt"></canvas>
+      </div>
+      <div class="trio-col">
+        <div class="trio-h"><h3 id="tP3">Specific heat <span>· <var>C</var>(<var>T</var>)</span></h3>
+          <div class="seg" id="segP3"><button data-v="C" class="on"><var>C</var></button><button data-v="chi">χ</button></div>
+        </div>
+        <canvas id="p3"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ THEORY ============ -->
+  <details class="card full theory">
+    <summary>Reference · model equations, Ehrenfest classification &amp; suggested experiments</summary>
+    <div class="cols">
+      <div>
+        <h4>Mean-field Ising model</h4>
+        Helmholtz free energy per spin at fixed magnetization <var>m</var> (<var>k</var><sub>B</sub> = 1, <var>T</var><sub>c</sub> = <var>zJ</var> = 1):
+        <span class="eq">F(T,m) = −½ m² + T [ (1+m)/2 · ln((1+m)/2) + (1−m)/2 · ln((1−m)/2) ]</span>
+        In an external field <var>h</var>, equilibrium minimizes <code>f(m) = F(T,m) − h m</code>, yielding the equation of state:
+        <span class="eq">m = tanh((m + h)/T)  ⇔  h = T·artanh(m) − m</span>
+        Near <var>T</var><sub>c</sub>: <code>f ≈ −T ln2 + ½(T−1)m² + (T/12)m⁴ − hm</code>. The Gibbs free energy <code>G(T,h) = min f</code> is the Legendre transform of <var>F</var>.
+      </div>
+      <div>
+        <h4>Ehrenfest classification</h4>
+        <ul>
+          <li><b style="color:var(--up)">First order</b>: a first derivative of <var>G</var> is discontinuous. Crossing the white coexistence line, the global minimum switches wells and <var>m</var> = −∂<var>G</var>/∂<var>h</var> jumps by 2<var>m</var>₀. The intervening barrier enables metastability and hysteresis.</li>
+          <li><b style="color:var(--crit)">Second order</b>: first derivatives stay continuous while second derivatives diverge or jump. At (<var>T</var><sub>c</sub>, 0) the two wells merge into a flat quartic well; χ diverges and <var>C</var> jumps by 3/2.</li>
+          <li><b>No transition</b>: for <var>T</var> &gt; <var>T</var><sub>c</sub> (or <var>h</var> ≠ 0), <var>f</var>(<var>m</var>) has a single global minimum and all derivatives vary smoothly.</li>
+        </ul>
+      </div>
+      <div>
+        <h4>Suggested experiments</h4>
+        <ul>
+          <li>Place the pointer on the white line, then nudge <var>h</var> slightly: watch one of the twin wells turn metastable.</li>
+          <li>Switch <i>State</i> to <i>Local minimum</i> and run the <i>Hysteresis</i> tour to see the state stay trapped until the spinodal.</li>
+          <li>Slide along <var>h</var> = 0 toward <var>T</var><sub>c</sub>: the barrier shrinks as (1 − <var>T</var>)² until both wells coalesce into <var>m</var>⁴.</li>
+          <li>Toggle <i>Helmholtz F(m)</i> below <var>T</var><sub>c</sub> to inspect the non-convex hump and its flat convex-hull Maxwell construction.</li>
+        </ul>
+        Mean-field exponents: β = ½, γ = 1, δ = 3, α = 0 (jump). Exact 2D Ising exponents differ (β = 1/8, γ = 7/4, δ = 15), while the free-energy topology is unchanged.
+      </div>
+    </div>
+  </details>
+</main>
+
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const COL = {up:'#f2836b',down:'#5aa9f0',crit:'#f5c84c',spin:'#a98bf5',glob:'#4fd1a5',meta:'#f0a85a',max:'#9aa1bd',
+  text:'#e8eaf2',muted:'#8c94a8',faint:'#5f677a',grid:'rgba(150,160,190,0.075)',neutral:'#d9dcff',uns:'#7d849c',bg:'#10141e'};
+const FONT = 'Inter, "Segoe UI", system-ui, sans-serif';
+const TMIN = 0.02, TMAX = 2, HMAX = 0.5;
+const clamp = (x,a,b) => Math.max(a, Math.min(b, x));
+
+/* ================= PHYSICS (mean-field Ising, kB = 1, Tc = 1) ================= */
+const xlx = x => x > 0 ? x*Math.log(x) : 0;
+function Fh(T,m){ if (m >= 1 || m <= -1) return -0.5; return -0.5*m*m + T*(xlx(0.5*(1+m)) + xlx(0.5*(1-m))); }
+const fL = (T,h,m) => Fh(T,m) - h*m;
+function hs(T){ if (T >= 1) return 0; const s = Math.sqrt(1-T); return s - T*Math.atanh(s); }
+function rootPos(T,h){
+  let m = 1;
+  for (let k=0;k<400;k++){
+    const th = Math.tanh((m+h)/T), F = m - th, dF = 1 - (1 - th*th)/T;
+    if (!(dF > 0)) break;
+    const mn = m - F/dF;
+    if (Math.abs(mn - m) < 1e-15){ m = mn; break; }
+    m = mn;
+  }
+  return m;
+}
+const mEq = (T,h) => h >= 0 ? rootPos(T,h) : -rootPos(T,-h);
+const m0  = T => T >= 1 ? 0 : rootPos(T,0);
+function bis(g,a,b){
+  let ga = g(a), gb = g(b);
+  if (ga === 0) return a; if (gb === 0) return b; if (ga*gb > 0) return null;
+  for (let k=0;k<90;k++){ const c = 0.5*(a+b), gc = g(c); if (gc === 0) return c; if (ga*gc < 0){ b = c; } else { a = c; ga = gc; } }
+  return 0.5*(a+b);
+}
+function stationary(T,h){
+  const g = u => T*u - Math.tanh(u) - h;
+  const U = (1 + Math.abs(h))/T + 5, res = [];
+  const push = (u,type) => {
+    if (u === null) return;
+    if (res.length && Math.abs(res[res.length-1].u - u) < 1e-9) return;
+    const m = Math.tanh(u), c = Math.cosh(u), s = 1/(c*c);
+    res.push({u, m, s, type, fpp: -1 + T/s, f: fL(T,h,m)});
+  };
+  if (T >= 1){ push(bis(g,-U,U),'min'); }
+  else { const us = Math.atanh(Math.sqrt(1-T)); push(bis(g,-U,-us),'min'); push(bis(g,-us,us),'max'); push(bis(g,us,U),'min'); }
+  return res;
+}
+function analyze(T,h){
+  const sp = stationary(T,h);
+  const mins = sp.filter(p => p.type === 'min'), maxs = sp.filter(p => p.type === 'max');
+  const fmin = Math.min(...mins.map(p => p.f));
+  mins.forEach(p => p.global = (p.f - fmin) <= 1e-12);
+  const nG = mins.filter(p => p.global).length;
+  let barrier = null;
+  if (maxs.length && mins.length > 1){ const ng = mins.filter(p => !p.global); barrier = maxs[0].f - (ng.length ? ng[0].f : fmin); }
+  return {T, h, sp, mins, maxs, fmin, coex: nG > 1, barrier};
+}
+function region(T,h){
+  const line = h === 0, Tc = T === 1;
+  if (Tc && line) return 'critical';
+  if (Tc) return 'critIso';
+  if (T < 1 && line) return 'coex';
+  if (T < 1) return Math.abs(h) < hs(T) ? 'meta' : 'ordered';
+  return line ? 'paraZero' : 'para';
+}
+function resp(T,h,m){
+  const s = 1 - m*m, d = T - s;
+  if (Math.abs(d) < 1e-12) return {C: NaN, chi: Infinity};
+  return {C: s*(m+h)*(m+h)/(T*d), chi: s/d};
+}
+
+/* ================= STATE ================= */
+const st = {T:0.6, h:0, m:null, mode:'eq', view:'landau', p3:'C', snap:true, zoom:true,
+  anim:null, trail:[], yLo:null, yHi:null, yJump:false, drag:false, A:null, R:null, pdAx:null};
+
+/* ================= DRAWING HELPERS ================= */
+function prep(cv){
+  const dpr = window.devicePixelRatio || 1, r = cv.getBoundingClientRect();
+  const W = Math.max(10, Math.round(r.width*dpr)), H = Math.max(10, Math.round(r.height*dpr));
+  if (cv.width !== W || cv.height !== H){ cv.width = W; cv.height = H; }
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr,0,0,dpr,0,0); ctx.clearRect(0,0,r.width,r.height);
+  return {ctx, w:r.width, h:r.height};
+}
+function mkAx(w,h,xr,yr,mg){
+  const l=mg.l, t=mg.t, pw=w-mg.l-mg.r, ph=h-mg.t-mg.b;
+  return {l,t,pw,ph,xr,yr,W:w,H:h,
+    X:x => l + (x-xr[0])/(xr[1]-xr[0])*pw, Y:y => t + (yr[1]-y)/(yr[1]-yr[0])*ph,
+    iX:px => xr[0] + (px-l)/pw*(xr[1]-xr[0]), iY:py => yr[1] - (py-t)/ph*(yr[1]-yr[0])};
+}
+const cy = y => Math.max(-1e4, Math.min(1e4, y));
+function niceTicks(a,b,n){
+  const raw = (b-a)/n, p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw/p;
+  const step = (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10)*p, out = [];
+  for (let v = Math.ceil(a/step)*step; v <= b + step*1e-9; v += step) out.push(Math.abs(v) < step*1e-9 ? 0 : v);
+  return {ticks:out, step};
+}
+function fmtTick(v,step){
+  if (v === 0) return '0';
+  const d = Math.max(0, Math.ceil(-Math.log10(step) - 1e-9));
+  return d > 4 ? v.toExponential(0) : v.toFixed(d);
+}
+// draws axis title supporting `_{sub}` notation cleanly
+function drawRichLabel(ctx,str,x,y,baseSize=11.5){
+  const segs = [];
+  let re = /_\{([^}]+)\}/g, last = 0, m;
+  while ((m = re.exec(str)) !== null){
+    if (m.index > last) segs.push({t:str.slice(last,m.index), sub:false});
+    segs.push({t:m[1], sub:true});
+    last = re.lastIndex;
+  }
+  if (last < str.length) segs.push({t:str.slice(last), sub:false});
+  const fNorm = `${baseSize}px ${FONT}`, fSub = `${(baseSize*0.82).toFixed(1)}px ${FONT}`;
+  let total = 0;
+  segs.forEach(s => { ctx.font = s.sub ? fSub : fNorm; s.w = ctx.measureText(s.t).width; total += s.w; });
+  let cur = x - total/2;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  segs.forEach(s => { ctx.font = s.sub ? fSub : fNorm; ctx.fillText(s.t, cur, y + (s.sub ? 2.5 : 0)); cur += s.w; });
+}
+function drawFrame(ctx,ax,o={}){
+  const xt = niceTicks(ax.xr[0],ax.xr[1],o.nx||5), yt = niceTicks(ax.yr[0],ax.yr[1],o.ny||4);
+  ctx.save();
+  if (!o.noBg){ ctx.fillStyle = COL.bg; rr(ctx,ax.l,ax.t,ax.pw,ax.ph,8); ctx.fill(); }
+  ctx.save(); rr(ctx,ax.l,ax.t,ax.pw,ax.ph,8); ctx.clip();
+  ctx.strokeStyle = COL.grid; ctx.lineWidth = 1; ctx.beginPath();
+  xt.ticks.forEach(v => { const x = Math.round(ax.X(v))+0.5; ctx.moveTo(x,ax.t); ctx.lineTo(x,ax.t+ax.ph); });
+  yt.ticks.forEach(v => { const y = Math.round(ax.Y(v))+0.5; ctx.moveTo(ax.l,y); ctx.lineTo(ax.l+ax.pw,y); });
+  ctx.stroke(); ctx.restore();
+  ctx.strokeStyle = 'rgba(255,255,255,0.05)'; ctx.lineWidth = 1; rr(ctx,ax.l+0.5,ax.t+0.5,ax.pw-1,ax.ph-1,8); ctx.stroke();
+  ctx.fillStyle = COL.faint; ctx.font = '10.5px '+FONT;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  xt.ticks.forEach(v => ctx.fillText(fmtTick(v,xt.step), ax.X(v), ax.t+ax.ph+6));
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  yt.ticks.forEach(v => ctx.fillText(fmtTick(v,yt.step), ax.l-7, ax.Y(v)));
+  ctx.fillStyle = COL.muted;
+  if (o.xlabel) drawRichLabel(ctx, o.xlabel, ax.l+ax.pw/2, ax.H-7, 11.5);
+  if (o.ylabel){
+    if (o.ylabel.length <= 2 && !o.ylabel.includes('_')){
+      ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font='italic 12.5px Georgia, serif';
+      ctx.fillText(o.ylabel, ax.l-(o.ylOff||30), ax.t+ax.ph/2);
+    } else {
+      ctx.save(); ctx.translate(ax.l-(o.ylOff||36), ax.t+ax.ph/2); ctx.rotate(-Math.PI/2);
+      drawRichLabel(ctx, o.ylabel, 0, 0, 11.5); ctx.restore();
+    }
+  }
+  ctx.restore();
+}
+function clip(ctx,ax){ ctx.save(); rr(ctx,ax.l,ax.t,ax.pw,ax.ph,8); ctx.clip(); }
+function line(ctx,ax,pts,s){
+  if (!pts || pts.length < 2) return;
+  ctx.save(); ctx.strokeStyle = s.c; ctx.lineWidth = s.w||2; ctx.setLineDash(s.dash||[]);
+  ctx.globalAlpha = s.a == null ? 1 : s.a; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  if (s.glow){ ctx.shadowColor = s.glow; ctx.shadowBlur = 6; }
+  ctx.beginPath(); let pen = false;
+  for (const p of pts){
+    if (!p || !isFinite(p[1]) || !isFinite(p[0])){ pen = false; continue; }
+    const X = ax.X(p[0]), Y = cy(ax.Y(p[1]));
+    if (pen) ctx.lineTo(X,Y); else { ctx.moveTo(X,Y); pen = true; }
+  }
+  ctx.stroke(); ctx.restore();
+}
+function dot(ctx,x,y,r,fill,stroke,lw=2){
+  ctx.beginPath(); ctx.arc(x,y,r,0,2*Math.PI);
+  if (fill){ ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke){ ctx.strokeStyle = stroke; ctx.lineWidth = lw; ctx.stroke(); }
+}
+function diamond(ctx,x,y,r,c){ ctx.beginPath(); ctx.moveTo(x,y-r); ctx.lineTo(x+r,y); ctx.lineTo(x,y+r); ctx.lineTo(x-r,y); ctx.closePath(); ctx.fillStyle=c; ctx.fill(); }
+function rr(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
+function txt(ctx,s,x,y,o={}){
+  ctx.save(); ctx.font = o.font || ('11px '+FONT);
+  const tw = ctx.measureText(s).width, al = o.align || 'left';
+  let x0 = al === 'left' ? x : al === 'center' ? x - tw/2 : x - tw;
+  if (o.keep){ x0 = clamp(x0, o.keep.l+6, o.keep.l+o.keep.pw-tw-6); y = clamp(y, o.keep.t+10, o.keep.t+o.keep.ph-10); }
+  if (o.bg){
+    ctx.fillStyle = o.bg; rr(ctx,x0-7,y-9.5,tw+14,19,9.5); ctx.fill();
+    if (o.border){ ctx.strokeStyle = o.border; ctx.lineWidth = 1; ctx.stroke(); }
+  }
+  ctx.fillStyle = o.c || COL.muted; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(s,x0,y+0.5);
+  ctx.restore();
+}
+function arrow(ctx,x1,y1,x2,y2,c,both,lw=1.5){
+  ctx.save(); ctx.strokeStyle = c; ctx.fillStyle = c; ctx.lineWidth = lw;
+  ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+  const head = (x,y,fx,fy) => { const a = Math.atan2(y-fy,x-fx), s = 5.5; ctx.beginPath(); ctx.moveTo(x,y);
+    ctx.lineTo(x-s*Math.cos(a-0.45), y-s*Math.sin(a-0.45)); ctx.lineTo(x-s*Math.cos(a+0.45), y-s*Math.sin(a+0.45)); ctx.closePath(); ctx.fill(); };
+  if (Math.hypot(x2-x1,y2-y1) > 12){ head(x2,y2,x1,y1); if (both) head(x1,y1,x2,y2); }
+  ctx.restore();
+}
+const mColor = m => m > 0.02 ? COL.up : m < -0.02 ? COL.down : COL.neutral;
+const regionColor = (R,h) => ({coex:'#ffffff',critical:COL.crit,critIso:COL.crit,meta:COL.meta,para:COL.neutral,paraZero:COL.neutral})[R] || (h>0?COL.up:COL.down);
+const fmtE = v => (v == null || !isFinite(v)) ? '—' : (Math.abs(v) < 1e-3 && v !== 0 ? v.toExponential(2) : v.toFixed(4));
+
+/* ================= PHASE-DIAGRAM HEATMAP ================= */
+const heat = document.createElement('canvas');
+function buildHeat(){
+  const nx = 360, ny = 180; heat.width = nx; heat.height = ny;
+  const c = heat.getContext('2d'), img = c.createImageData(nx,ny);
+  const bg = [16,20,30], up = [242,131,107], dn = [90,169,240];
+  for (let j=0;j<ny;j++){
+    const h = HMAX - (j+0.5)/ny*2*HMAX;
+    for (let i=0;i<nx;i++){
+      const T = Math.max(0.004,(i+0.5)/nx*TMAX), m = mEq(T,h);
+      const a = 0.03 + 0.40*Math.pow(Math.abs(m),0.9), col = m >= 0 ? up : dn, k = 4*(j*nx+i);
+      img.data[k] = bg[0]+(col[0]-bg[0])*a; img.data[k+1] = bg[1]+(col[1]-bg[1])*a; img.data[k+2] = bg[2]+(col[2]-bg[2])*a; img.data[k+3] = 255;
+    }
+  }
+  c.putImageData(img,0,0);
+}
+
+/* ================= PHASE DIAGRAM ================= */
+const cvPD = $('pd'), cvFE = $('fe'), cvMH = $('mh'), cvMT = $('mt'), cvP3 = $('p3');
+function drawPD(){
+  const {ctx,w,h} = prep(cvPD);
+  const ax = mkAx(w,h,[0,TMAX],[-HMAX,HMAX],{l:44,r:12,t:6,b:36}); st.pdAx = ax;
+  ctx.save(); rr(ctx,ax.l,ax.t,ax.pw,ax.ph,8); ctx.clip();
+  ctx.imageSmoothingEnabled = true; ctx.drawImage(heat,ax.l,ax.t,ax.pw,ax.ph); ctx.restore();
+  drawFrame(ctx,ax,{xlabel:'T / T_{c}', ylabel:'h', noBg:true, ylOff:30});
+  clip(ctx,ax);
+  // metastable band and spinodals
+  const Ts = []; for (let i=0;i<=240;i++) Ts.push(0.003 + i/240*(1-0.003));
+  ctx.beginPath();
+  Ts.forEach((T,i) => { const x = ax.X(T), y = cy(ax.Y(hs(T))); i ? ctx.lineTo(x,y) : ctx.moveTo(x,y); });
+  for (let i=Ts.length-1;i>=0;i--) ctx.lineTo(ax.X(Ts[i]), cy(ax.Y(-hs(Ts[i]))));
+  ctx.closePath(); ctx.fillStyle = 'rgba(169,139,245,0.065)'; ctx.fill();
+  [1,-1].forEach(sg => line(ctx,ax,Ts.map(T => [T, sg*hs(T)]),{c:COL.spin,w:1.3,dash:[5,5],a:0.78}));
+  // h = 0 above Tc, first-order line
+  line(ctx,ax,[[1,0],[TMAX,0]],{c:'rgba(231,233,240,0.32)',w:1.1,dash:[2,5]});
+  line(ctx,ax,[[0,0],[1,0]],{c:'#ffffff',w:2.8,glow:'rgba(255,255,255,0.55)'});
+  // quiet corner labels
+  const L = (s,T,hh,c,al='left') => txt(ctx,s,ax.X(T),ax.Y(hh),{c,align:al,font:'500 10.5px '+FONT});
+  L('m > 0', 0.05, 0.455, 'rgba(242,131,107,0.82)');
+  L('m < 0', 0.05,-0.455, 'rgba(90,169,240,0.88)');
+  L('paramagnet', 1.95, 0.455, 'rgba(217,220,255,0.55)', 'right');
+  // tour path
+  if (st.anim){
+    const pts = []; for (let i=0;i<=300;i++){ const p = st.anim.P.path(i/300); pts.push([p.T,p.h]); }
+    line(ctx,ax,pts,{c:'rgba(255,255,255,0.45)',w:1.3,dash:[2,4]});
+  }
+  ctx.restore();
+  // critical point
+  const cx = ax.X(1), cyy = ax.Y(0);
+  ctx.save(); ctx.shadowColor = COL.crit; ctx.shadowBlur = 10; dot(ctx,cx,cyy,5.2,COL.crit); ctx.restore();
+  // pointer
+  const px = ax.X(st.T), py = ax.Y(st.h), rc = regionColor(st.R, st.h);
+  ctx.save(); ctx.setLineDash([2,4]); ctx.strokeStyle = 'rgba(255,255,255,0.20)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(px,ax.t+ax.ph); ctx.lineTo(px,py); ctx.lineTo(ax.l,py); ctx.stroke(); ctx.restore();
+  dot(ctx,px,py,9,'rgba(13,16,23,0.4)',rc,2.2); dot(ctx,px,py,2.8,rc);
+  const right = px < ax.l + ax.pw - 160, above = py > ax.t + 32;
+  txt(ctx,`T = ${st.T.toFixed(3)} · h = ${st.h.toFixed(4)}`, right ? px+14 : px-14, above ? py-17 : py+17,
+      {align:right?'left':'right', c:COL.text, bg:'rgba(13,16,23,0.88)', border:'rgba(255,255,255,0.10)', keep:ax});
+}
+
+/* ================= FREE-ENERGY LANDSCAPE ================= */
+function drawFE(){
+  const A = st.A, T = st.T, H = st.h, helm = st.view === 'helm';
+  const {ctx,w,h} = prep(cvFE);
+  const M0 = m0(T);
+  const val = helm ? (m => Fh(T,m)) : (m => fL(T,H,m));
+  const ref = helm ? Fh(T,M0) : A.fmin;
+  const N = 900, P = [];
+  for (let i=0;i<=N;i++){ const m = -1 + 2*i/N; P.push([m, val(m)-ref]); }
+  let a = -1, b = 1;
+  if (st.zoom){
+    const sm = A.sp.map(p => p.m); if (helm) sm.push(-M0, M0);
+    const pad = A.maxs.length ? 0.25 : 0.6;
+    a = Math.max(-1, Math.min(...sm) - pad); b = Math.min(1, Math.max(...sm) + pad);
+  }
+  let lo = Infinity, hi = -Infinity;
+  P.forEach(([m,y]) => { if (m >= a-1e-9 && m <= b+1e-9){ lo = Math.min(lo,y); hi = Math.max(hi,y); } });
+  A.sp.forEach(p => { const y = val(p.m)-ref; lo = Math.min(lo,y); hi = Math.max(hi,y); });
+  if (helm) A.mins.filter(p => p.global).forEach(p => { lo = Math.min(lo, Fh(T,p.m)-ref-H*p.m); });
+  const span = Math.max(hi-lo, 1e-7), tLo = lo - 0.13*span, tHi = hi + 0.10*span;
+  let easing = false;
+  if (st.yLo === null || st.yJump){ st.yLo = tLo; st.yHi = tHi; st.yJump = false; }
+  else {
+    st.yLo += (tLo-st.yLo)*0.22; st.yHi += (tHi-st.yHi)*0.22;
+    if (Math.abs(tLo-st.yLo) > 2e-3*span || Math.abs(tHi-st.yHi) > 2e-3*span) easing = true; else { st.yLo = tLo; st.yHi = tHi; }
+  }
+  const ax = mkAx(w,h,[-1,1],[st.yLo,st.yHi],{l:56,r:12,t:6,b:36});
+  drawFrame(ctx,ax,{xlabel:'m', ylabel: helm ? 'F(m) − F_{min}' : 'f(m) − f_{min}', ylOff:46});
+  clip(ctx,ax);
+  const grad = ctx.createLinearGradient(0,ax.t,0,ax.t+ax.ph);
+  grad.addColorStop(0,'rgba(124,134,245,0.14)'); grad.addColorStop(1,'rgba(124,134,245,0.01)');
+  ctx.beginPath(); P.forEach(([m,y],i) => { const X = ax.X(m), Y = cy(ax.Y(y)); i ? ctx.lineTo(X,Y) : ctx.moveTo(X,Y); });
+  ctx.lineTo(ax.X(1),ax.t+ax.ph+2); ctx.lineTo(ax.X(-1),ax.t+ax.ph+2); ctx.closePath(); ctx.fillStyle = grad; ctx.fill();
+  const cg = ctx.createLinearGradient(ax.X(-1),0,ax.X(1),0);
+  cg.addColorStop(0,'#8cc4f5'); cg.addColorStop(0.5,'#e7e9f0'); cg.addColorStop(1,'#f5ad9c');
+  line(ctx,ax,P,{c:cg,w:2.3});
+
+  const glob = A.mins.filter(p => p.global), metas = A.mins.filter(p => !p.global);
+  if (helm){
+    if (T < 1){
+      line(ctx,ax,P.filter(p => Math.abs(p[0]) < M0),{c:COL.bg,w:3.5});
+      line(ctx,ax,P.filter(p => Math.abs(p[0]) < M0),{c:COL.uns,w:1.6,dash:[3,4]});
+      line(ctx,ax,[[-M0,0],[M0,0]],{c:COL.glob,w:2.2,dash:[8,5]});
+      txt(ctx,'convex hull (phase coexistence)', ax.X(0), ax.Y(0)-11, {align:'center',c:COL.glob,keep:ax});
+    }
+    metas.forEach(p => { const y0 = Fh(T,p.m)-ref; line(ctx,ax,[[-1,y0-H*(1+p.m)],[1,y0+H*(1-p.m)]],{c:COL.meta,w:1,dash:[3,5],a:0.4}); });
+    glob.forEach(p => {
+      const y0 = Fh(T,p.m)-ref;
+      line(ctx,ax,[[-1,y0-H*(1+p.m)],[1,y0+H*(1-p.m)]],{c:COL.crit,w:1.5,dash:[6,4],a:0.85});
+      dot(ctx,ax.X(0),ax.Y(y0-H*p.m),3.5,COL.crit);
+    });
+    const g0 = glob[0];
+    txt(ctx,'G(T,h)', ax.X(0)-8, ax.Y(Fh(T,g0.m)-ref-H*g0.m), {align:'right',c:COL.crit,keep:ax});
+    txt(ctx,`tangent slope h = ${H.toFixed(3)}`, ax.l+10, ax.t+14, {c:'rgba(245,200,76,0.85)'});
+  }
+  A.maxs.forEach(p => diamond(ctx, ax.X(p.m), ax.Y(val(p.m)-ref), 5, COL.max));
+  metas.forEach(p => { const X = ax.X(p.m), Y = ax.Y(val(p.m)-ref); dot(ctx,X,Y,5.2,COL.bg,COL.meta,2.2);
+    txt(ctx, p.m.toFixed(3), X, Y+16, {align:'center',c:COL.meta,keep:ax}); });
+  glob.forEach(p => { const X = ax.X(p.m), Y = ax.Y(val(p.m)-ref); dot(ctx,X,Y,5.2,COL.glob);
+    txt(ctx, p.m.toFixed(3), X, Y+16, {align:'center',c:COL.glob,keep:ax}); });
+  if (!helm){
+    if (A.coex && glob.length > 1) line(ctx,ax,[[glob[0].m,0],[glob[glob.length-1].m,0]],{c:COL.glob,w:1.2,dash:[5,5],a:0.55});
+    if (A.maxs.length && A.mins.length > 1){
+      const mx = A.maxs[0], base = A.coex ? A.fmin : metas[0].f;
+      const X = ax.X(mx.m), y1 = ax.Y(base-ref), y2 = ax.Y(mx.f-ref);
+      if (!A.coex) line(ctx,ax,[[metas[0].m,base-ref],[mx.m,base-ref]],{c:COL.meta,w:1,dash:[3,4],a:0.45});
+      arrow(ctx,X,y1,X,y2+7,'rgba(240,168,90,0.85)',true,1.3);
+      txt(ctx,'ΔF', X+8, (y1+y2)/2, {c:COL.meta,keep:ax});
+    }
+  }
+  const sm = st.m, SX = ax.X(sm), SY = ax.Y(val(sm)-ref), bc = mColor(sm);
+  if (!helm){
+    const r = 7.5, by = SY - r - 1, bg = ctx.createRadialGradient(SX-2.5,by-2.5,1,SX,by,r);
+    bg.addColorStop(0,'#ffffff'); bg.addColorStop(1,bc);
+    ctx.save(); ctx.shadowColor = bc; ctx.shadowBlur = 10; dot(ctx,SX,by,r,bg); ctx.restore();
+  } else { dot(ctx,SX,SY,8,null,bc,2.4); }
+  ctx.restore();
+  return easing;
+}
+
+/* ================= RESPONSE PLOTS ================= */
+function drawTrail(ctx,ax,pts){
+  if (pts.length < 2) return;
+  ctx.save(); ctx.lineWidth = 1.8; ctx.lineCap = 'round';
+  for (let i=1;i<pts.length;i++){
+    if (!pts[i] || !pts[i-1]) continue;
+    ctx.strokeStyle = `rgba(255,255,255,${0.05 + 0.45*i/pts.length})`;
+    ctx.beginPath(); ctx.moveTo(ax.X(pts[i-1][0]),ax.Y(pts[i-1][1])); ctx.lineTo(ax.X(pts[i][0]),ax.Y(pts[i][1])); ctx.stroke();
+  }
+  ctx.restore();
+}
+function marker(ctx,ax,x,y,c){ dot(ctx,ax.X(x),ax.Y(y),4.8,c,'#ffffff',1.8); }
+function mGrad(ctx,ax,alpha=1){
+  const g = ctx.createLinearGradient(0,ax.Y(1),0,ax.Y(-1));
+  g.addColorStop(0,`rgba(242,131,107,${alpha})`); g.addColorStop(0.5,`rgba(217,220,255,${alpha})`); g.addColorStop(1,`rgba(90,169,240,${alpha})`);
+  return g;
+}
+const SM = {l:36,r:12,t:6,b:34};
+function axisLines(ctx,ax,xs,ys){ xs.forEach(x => line(ctx,ax,[[x,ax.yr[0]],[x,ax.yr[1]]],{c:'rgba(150,160,190,0.16)',w:1})); ys.forEach(y => line(ctx,ax,[[ax.xr[0],y],[ax.xr[1],y]],{c:'rgba(150,160,190,0.16)',w:1})); }
+
+function drawMH(){
+  const {ctx,w,h} = prep(cvMH), T = st.T;
+  $('mMH').innerHTML = `<var>T</var> = ${T.toFixed(3)} <var>T</var><sub>c</sub>`;
+  const ax = mkAx(w,h,[-HMAX,HMAX],[-1.1,1.1],SM);
+  drawFrame(ctx,ax,{xlabel:'h',ylabel:'m',ylOff:27});
+  clip(ctx,ax); axisLines(ctx,ax,[0],[0]);
+  const runs = []; let run = null; const N = 1400;
+  for (let i=0;i<=N;i++){
+    const m = -0.99995 + 1.9999*i/N, hv = T*Math.atanh(m) - m, fpp = -1 + T/(1-m*m);
+    const cls = fpp < 0 ? 'uns' : (T >= 1 || m*hv >= 0) ? 'glob' : 'meta';
+    if (!run || run.cls !== cls){ const r = {cls, pts:[]}; if (run) r.pts.push(run.pts[run.pts.length-1]); run = r; runs.push(r); }
+    run.pts.push([hv,m]);
+  }
+  const gS = mGrad(ctx,ax,1), gM = mGrad(ctx,ax,0.48);
+  runs.forEach(r => line(ctx,ax,r.pts, r.cls === 'uns' ? {c:COL.uns,w:1.3,dash:[1.5,4]} : r.cls === 'meta' ? {c:gM,w:1.8,dash:[6,4]} : {c:gS,w:2.3}));
+  if (T < 1){
+    const M = m0(T), HS = hs(T), ms = Math.sqrt(1-T), mu = mEq(T,HS);
+    if (st.mode === 'eq'){
+      const onLine = st.h === 0;
+      arrow(ctx,ax.X(0),ax.Y(-M),ax.X(0),ax.Y(M), onLine ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.38)',true,1.3);
+      if (onLine) txt(ctx,`Δm = ${(2*M).toFixed(3)}`, ax.X(0)+8, ax.Y(0.18), {c:COL.text,keep:ax});
+    } else {
+      arrow(ctx,ax.X(HS),ax.Y(-ms),ax.X(HS),ax.Y(mu),COL.meta,false,1.3);
+      arrow(ctx,ax.X(-HS),ax.Y(ms),ax.X(-HS),ax.Y(-mu),COL.meta,false,1.3);
+    }
+  }
+  drawTrail(ctx,ax,st.trail.map(p => Math.abs(p[0]-T) < 0.003 ? [p[1],p[2]] : null));
+  marker(ctx,ax,st.h,st.m,mColor(st.m));
+  ctx.restore();
+}
+function drawMT(){
+  const {ctx,w,h} = prep(cvMT), H = st.h;
+  $('mMT').innerHTML = `<var>h</var> = ${H.toFixed(4)}`;
+  const ax = mkAx(w,h,[0,TMAX],[-1.1,1.1],SM);
+  drawFrame(ctx,ax,{xlabel:'T / T_{c}',ylabel:'m',ylOff:27});
+  clip(ctx,ax); axisLines(ctx,ax,[],[0]);
+  line(ctx,ax,[[1,-1.1],[1,1.1]],{c:'rgba(245,200,76,0.32)',w:1,dash:[3,4]});
+  const N = 420;
+  if (H === 0){
+    const up = [], dn = [];
+    for (let i=0;i<=N;i++){ const T = TMIN + (1-TMIN)*i/N, M = m0(T); up.push([T,M]); dn.push([T,-M]); }
+    up.push([1,0]); dn.push([1,0]);
+    line(ctx,ax,up,{c:COL.up,w:2.3}); line(ctx,ax,dn,{c:COL.down,w:2.3});
+    line(ctx,ax,[[TMIN,0],[1,0]],{c:COL.uns,w:1.3,dash:[1.5,4]});
+    line(ctx,ax,[[1,0],[TMAX,0]],{c:COL.neutral,w:2.3});
+  } else {
+    const g = [], ms = [], us = [];
+    for (let i=0;i<=N;i++){
+      const T = TMIN + (TMAX-TMIN)*i/N; g.push([T, mEq(T,H)]);
+      if (T < 1 && hs(T) > Math.abs(H)){
+        const sp = stationary(T,H);
+        const mm = sp.find(p => p.type === 'min' && Math.sign(p.m) !== Math.sign(H)), mx = sp.find(p => p.type === 'max');
+        if (mm) ms.push([T,mm.m]); if (mx) us.push([T,mx.m]);
+      }
+    }
+    line(ctx,ax,us,{c:COL.uns,w:1.3,dash:[1.5,4]});
+    line(ctx,ax,ms,{c:H>0?COL.down:COL.up,w:1.8,dash:[6,4],a:0.48});
+    line(ctx,ax,g,{c:H>0?COL.up:COL.down,w:2.3});
+  }
+  drawTrail(ctx,ax,st.trail.map(p => Math.abs(p[1]-H) < 0.002 ? [p[0],p[2]] : null));
+  marker(ctx,ax,st.T,st.m,mColor(st.m));
+  ctx.restore();
+}
+function drawP3(){
+  const {ctx,w,h} = prep(cvP3), H = st.h, isC = st.p3 === 'C', key = isC ? 'C' : 'chi';
+  $('tP3').innerHTML = isC ? `Specific heat <span>· <var>C</var>(<var>T</var>)</span>` : `Susceptibility <span>· χ(<var>T</var>)</span>`;
+  const yr = isC ? [0,2] : [0,10];
+  const ax = mkAx(w,h,[0,TMAX],yr,SM);
+  drawFrame(ctx,ax,{xlabel:'T / T_{c}', ylabel: isC ? 'C' : 'χ', ylOff:27});
+  clip(ctx,ax);
+  line(ctx,ax,[[1,yr[0]],[1,yr[1]]],{c:'rgba(245,200,76,0.32)',w:1,dash:[3,4]});
+  const N = 500;
+  if (H === 0){
+    const below = [], above = [];
+    for (let i=0;i<=N;i++){ const T = TMIN + (0.9995-TMIN)*i/N; below.push([T, resp(T,0,m0(T))[key]]); }
+    for (let i=0;i<=N;i++){ const T = 1.0005 + (TMAX-1.0005)*i/N; above.push([T, isC ? 0 : 1/(T-1)]); }
+    line(ctx,ax,below,{c:COL.glob,w:2.3}); line(ctx,ax,above,{c:COL.glob,w:2.3});
+    if (isC){ line(ctx,ax,[[1,0],[1,1.5]],{c:'rgba(255,255,255,0.55)',w:1.2,dash:[2,3]}); txt(ctx,'ΔC = 3/2', ax.X(1)+8, ax.Y(1.5), {c:COL.crit,keep:ax}); }
+    else txt(ctx,'χ → ∞', ax.X(1)+8, ax.Y(8.9), {c:COL.crit,keep:ax});
+  } else {
+    const g = [];
+    for (let i=0;i<=N;i++){ const T = TMIN + (TMAX-TMIN)*i/N; g.push([T, resp(T,H,mEq(T,H))[key]]); }
+    line(ctx,ax,g,{c:COL.glob,w:2.3});
+  }
+  const v = resp(st.T,H,st.m)[key];
+  if (isFinite(v) && v <= yr[1]) marker(ctx,ax,st.T,v,mColor(st.m));
+  else arrow(ctx,ax.X(st.T),ax.t+26,ax.X(st.T),ax.t+4,isFinite(v)?'#ffffff':COL.crit);
+  ctx.restore();
+}
+
+/* ================= INFO ================= */
+function renderInfo(){
+  const A = st.A, T = st.T, h = st.h, R = st.R, M0 = m0(T), HS = hs(T);
+  const f3 = v => v.toFixed(3), f4 = v => v.toFixed(4);
+  const glob = A.mins.filter(p => p.global), metas = A.mins.filter(p => !p.global);
+  const trapped = !A.mins.find(p => Math.abs(p.m - st.m) < 1e-9 && p.global);
+  const SMOOTH = [['Free energy G','analytic',''],['1st deriv · m = −∂G/∂h','smooth',''],['2nd deriv · χ, C','finite','']];
+  let badge, bc, title, short, more, ehr = SMOOTH;
+  switch (R){
+    case 'coex':
+      badge = 'First order'; bc = COL.up; title = 'Coexistence line (h = 0, T < Tc)';
+      short = `Two degenerate minima at <var>m</var> = ±${f3(M0)}. Crossing <var>h</var> = 0 makes <var>m</var> jump discontinuously by ${f3(2*M0)}.`;
+      more = `A barrier Δ<var>F</var> = ${fmtE(A.barrier)} <var>k</var><sub>B</sub><var>T</var><sub>c</sub> separates the two phases. Reversing <var>h</var> switches which well is deeper, producing a discontinuity in <var>m</var> = −∂<var>G</var>/∂<var>h</var> (a first-order transition) and permitting supercooling/hysteresis. In the Helmholtz view, the flat convex-hull segment represents two-phase coexistence.`;
+      ehr = [['Free energy G','continuous (kink)',''],['1st deriv · m = −∂G/∂h',`jumps (Δm = ${f3(2*M0)})`,'hot'],['2nd deriv · χ, C','finite in each phase','']];
+      break;
+    case 'critical':
+      badge = 'Second order'; bc = COL.crit; title = 'Critical point (T = Tc, h = 0)';
+      short = `Both wells coalesce into a single flat quartic minimum (<var>f</var> ≈ <var>m</var>⁴/12): <var>m</var> is continuous, while χ diverges and <var>C</var> jumps.`;
+      more = `Because <var>f</var>''(0) = 0, the barrier vanishes and <var>m</var>₀ grows continuously below <var>T</var><sub>c</sub> as ±√3·(1 − <var>T</var>/<var>T</var><sub>c</sub>)<sup>½</sup> (β = ½) with no latent heat. Instead, the second derivatives of <var>G</var> become non-analytic: χ ∝ |<var>T</var> − <var>T</var><sub>c</sub>|<sup>−1</sup> and Δ<var>C</var> = 3/2 <var>k</var><sub>B</sub>.`;
+      ehr = [['Free energy G','continuous',''],['1st deriv · m = −∂G/∂h','continuous (m = 0)',''],['2nd deriv · χ, C','χ → ∞,  ΔC = 3/2','hot2']];
+      break;
+    case 'meta': {
+      const g = glob[0], mm = metas[0];
+      badge = 'Metastable'; bc = COL.meta; title = 'Ordered regime · between spinodals';
+      short = `Global minimum at <var>m</var> = ${f3(g.m)} plus a metastable well at <var>m</var> = ${mm ? f3(mm.m) : '—'} behind barrier Δ<var>F</var> = ${fmtE(A.barrier)}.`;
+      more = `Equilibrium favors the deeper well, but a system prepared in the opposite phase remains locally stable until |<var>h</var>| reaches the spinodal field <var>h</var><sub>s</sub> = ${f4(HS)}, where the metastable well annihilates with the barrier top.${st.mode==='track' ? '' : ' Switch <i>State</i> to <i>Local minimum</i> to trace hysteresis.'}`;
+      if (trapped) short += ` <span style="color:var(--meta)">Currently trapped in the metastable minimum.</span>`;
+      break; }
+    case 'ordered':
+      badge = 'Ordered'; bc = h > 0 ? COL.up : COL.down; title = 'Ordered regime · beyond spinodal';
+      short = `Strong field (|<var>h</var>| &gt; <var>h</var><sub>s</sub>) leaves a single minimum at <var>m</var> = ${f3(glob[0].m)} with no metastable state.`;
+      more = `Because |<var>h</var>| exceeds <var>h</var><sub>s</sub>(<var>T</var>) = ${f4(HS)}, the opposing well has vanished completely. A first-order transition occurs only across <var>h</var> = 0.`;
+      break;
+    case 'para':
+      badge = 'No transition'; bc = COL.neutral; title = 'Supercritical regime (T > Tc)';
+      short = `<var>f</var>(<var>m</var>) is strictly convex with one minimum at <var>m</var> = ${f3(glob[0].m)}; all properties vary analytically.`;
+      more = `Thermal entropy dominates above <var>T</var><sub>c</sub>, preventing multiple wells. You can connect <var>m</var> &lt; 0 and <var>m</var> &gt; 0 smoothly by looping around (<var>T</var><sub>c</sub>, 0), analogous to passing between gas and liquid above a fluid's critical point.`;
+      break;
+    case 'paraZero':
+      badge = 'Disordered'; bc = COL.neutral; title = 'Paramagnet (h = 0, T > Tc)';
+      short = `Symmetric single well at <var>m</var> = 0 that softens as <var>T</var> → <var>T</var><sub>c</sub>⁺ (χ = ${f3(1/(T-1))}).`;
+      more = `Curvature <var>f</var>''(0) = <var>T</var>/<var>T</var><sub>c</sub> − 1 = ${f3(T-1)} approaches zero at <var>T</var><sub>c</sub>, causing susceptibility χ = 1/(<var>T</var>/<var>T</var><sub>c</sub> − 1) to diverge at the continuous transition.`;
+      break;
+    case 'critIso':
+      badge = 'Critical isotherm'; bc = COL.crit; title = 'Critical isotherm (T = Tc, h ≠ 0)';
+      short = `Quadratic curvature vanishes, leaving a tilted quartic well at <var>m</var> = ${f3(glob[0].m)} ≈ (3<var>h</var>)<sup>1/3</sup>.`;
+      more = `Along <var>T</var> = <var>T</var><sub>c</sub>, <var>f</var>(<var>m</var>) ≈ <var>m</var>⁴/12 − <var>hm</var> gives the critical power law <var>m</var> ∝ <var>h</var><sup>1/δ</sup> (δ = 3), smooth everywhere except <var>h</var> = 0.`;
+      break;
+  }
+  const note = (R !== 'critical' && Math.abs(T-1) < 0.05 && Math.abs(h) < 0.02)
+    ? `<p class="note">Near (<var>T</var><sub>c</sub>, 0) the landscape becomes very shallow: barriers scale as (1 − <var>T</var>/<var>T</var><sub>c</sub>)².</p>` : '';
+  const r = resp(T,h,st.m), fpp = -1 + T/(1 - st.m*st.m);
+  const key = [['State <var>m</var>',f3(st.m)],['Minima',A.mins.length + (A.coex ? ' (equal)' : '')],['Barrier Δ<var>F</var>',fmtE(A.barrier)],['Susceptibility χ',isFinite(r.chi)?fmtE(r.chi):'∞']];
+  const extra = [['<var>T</var> / <var>T</var><sub>c</sub>',f3(T)],['Field <var>h</var>',f4(h)],["Curvature <var>f</var>''(<var>m</var>)",isFinite(fpp)?fmtE(fpp):'∞'],['Specific heat <var>C</var>',isFinite(r.C)?fmtE(r.C):'0 ↔ 1.5']];
+  const wasOpen = $('info').querySelector('details')?.open;
+  $('info').innerHTML = `
+    <div class="info-top"><span class="badge" style="color:${bc}">${badge.toUpperCase()}</span><h3>${title}</h3></div>
+    <p>${short}</p>${note}
+    <div class="ehr">${ehr.map(e => `<div class="${e[2]}">${e[0]}<b>${e[1]}</b></div>`).join('')}</div>
+    <div class="stats">${key.map(x => `<div>${x[0]}<b>${x[1]}</b></div>`).join('')}</div>
+    <details${wasOpen ? ' open' : ''}><summary>Physical mechanism &amp; additional values</summary>
+      <div class="more"><p>${more}</p><div class="stats small">${extra.map(x => `<div>${x[0]}<b>${x[1]}</b></div>`).join('')}</div></div>
+    </details>`;
+}
+
+/* ================= SYSTEM DYNAMICS ================= */
+function updateSystem(A){
+  const rnd = () => Math.random() < 0.5 ? -1 : 1;
+  if (st.mode === 'eq' || st.m === null || !isFinite(st.m)){
+    const g = A.mins.filter(p => p.global);
+    if (g.length === 1) st.m = g[0].m;
+    else { const side = (st.m !== null && Math.abs(st.m) > 1e-6) ? Math.sign(st.m) : rnd(); st.m = side > 0 ? g[g.length-1].m : g[0].m; }
+    return;
+  }
+  let m = st.m;
+  for (const mx of A.maxs) if (Math.abs(m - mx.m) < 1e-5) m = mx.m + (A.h > 0 ? 1 : A.h < 0 ? -1 : rnd())*1e-4;
+  let lo = -Infinity, hi = Infinity;
+  for (const mx of A.maxs){ if (mx.m < m) lo = Math.max(lo,mx.m); else hi = Math.min(hi,mx.m); }
+  const c = A.mins.filter(p => p.m > lo && p.m < hi);
+  st.m = (c.length ? c : A.mins).reduce((a,b) => Math.abs(a.m-m) <= Math.abs(b.m-m) ? a : b).m;
+}
+
+/* ================= TOURS ================= */
+const PRESETS = {
+  first:  {mode:'eq',    dur:9000,  path:t => ({T:0.6, h:-0.35*Math.cos(2*Math.PI*t)})},
+  hyst:   {mode:'track', dur:10000, path:t => ({T:0.6, h:-0.35*Math.cos(2*Math.PI*t)})},
+  second: {mode:'eq',    dur:11000, path:t => { const c = Math.cos(2*Math.PI*t); return {T:1 + 0.7*Math.sign(c)*Math.pow(Math.abs(c),1.8), h:0}; }},
+  cross:  {mode:'eq',    dur:8000,  path:t => ({T:1.4, h:-0.4*Math.cos(2*Math.PI*t)})},
+  around: {mode:'eq',    dur:10000, path:t => { const th = -0.75*Math.PI*Math.cos(2*Math.PI*t); return {T:1 + 0.6*Math.cos(th), h:0.3*Math.sin(th)}; }},
+};
+function startAnim(key){
+  if (st.anim && st.anim.key === key){ stopAnim(); return; }
+  const P = PRESETS[key];
+  st.anim = {key, P, t0:null}; st.mode = P.mode; setSeg('segMode',P.mode);
+  st.trail = []; st.m = null; st.yJump = true;
+  document.querySelectorAll('[data-p]').forEach(b => b.classList.toggle('active', b.dataset.p === key));
+  $('stop').classList.add('show');
+}
+function stopAnim(){
+  st.anim = null;
+  document.querySelectorAll('[data-p]').forEach(b => b.classList.remove('active'));
+  $('stop').classList.remove('show');
+  dirty = true;
+}
+function stepAnim(ts){
+  const a = st.anim; if (a.t0 === null) a.t0 = ts;
+  const p = a.P.path(((ts - a.t0)/a.P.dur) % 1);
+  st.T = p.T; st.h = p.h; dirty = true;
+}
+
+/* ================= MAIN LOOP ================= */
+let dirty = true, feEase = false;
+function update(){
+  const A = analyze(st.T, st.h); st.A = A; updateSystem(A); st.R = region(st.T, st.h);
+  const last = st.trail[st.trail.length-1];
+  if (!last || last[0] !== st.T || last[1] !== st.h || last[2] !== st.m){ st.trail.push([st.T, st.h, st.m]); if (st.trail.length > 900) st.trail.shift(); }
+  drawPD(); drawMH(); drawMT(); drawP3(); renderInfo(); syncSliders();
+}
+function loop(ts){
+  if (st.anim) stepAnim(ts);
+  if (dirty){ dirty = false; update(); feEase = true; }
+  if (feEase) feEase = drawFE();
+  requestAnimationFrame(loop);
+}
+
+/* ================= INTERACTION ================= */
+function setTH(T,h){
+  st.T = Math.round(clamp(T,TMIN,TMAX)*1e4)/1e4;
+  st.h = Math.round(clamp(h,-HMAX,HMAX)*1e5)/1e5; if (st.h === 0) st.h = 0;
+  dirty = true;
+}
+function setFromPx(px,py){
+  const ax = st.pdAx; if (!ax) return;
+  let T = ax.iX(px), h = ax.iY(py);
+  if (st.snap){
+    if (Math.hypot(px-ax.X(1), py-ax.Y(0)) < 12){ T = 1; h = 0; }
+    else { if (Math.abs(py-ax.Y(0)) < 7) h = 0; if (Math.abs(px-ax.X(1)) < 5) T = 1; }
+  }
+  setTH(T,h);
+}
+const evPx = e => { const r = cvPD.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+cvPD.addEventListener('pointerdown', e => { if (st.anim) stopAnim(); cvPD.setPointerCapture(e.pointerId); st.drag = true; st.trail = []; setFromPx(...evPx(e)); cvPD.focus(); });
+cvPD.addEventListener('pointermove', e => { if (st.drag) setFromPx(...evPx(e)); });
+cvPD.addEventListener('pointerup', () => { st.drag = false; });
+cvPD.addEventListener('pointercancel', () => { st.drag = false; });
+cvPD.addEventListener('keydown', e => {
+  const f = e.shiftKey; let dT = 0, dh = 0;
+  switch (e.key){
+    case 'ArrowLeft':  dT = -(f ? 0.001 : 0.01); break;
+    case 'ArrowRight': dT =  (f ? 0.001 : 0.01); break;
+    case 'ArrowUp':    dh =  (f ? 0.0005 : 0.005); break;
+    case 'ArrowDown':  dh = -(f ? 0.0005 : 0.005); break;
+    default: return;
+  }
+  e.preventDefault(); if (st.anim) stopAnim(); setTH(st.T + dT, st.h + dh);
+});
+$('sT').addEventListener('input', e => { if (st.anim) stopAnim(); setTH(+e.target.value, st.h); });
+$('sH').addEventListener('input', e => { if (st.anim) stopAnim(); setTH(st.T, +e.target.value); });
+function syncSliders(){
+  if (document.activeElement !== $('sT')) $('sT').value = st.T;
+  if (document.activeElement !== $('sH')) $('sH').value = st.h;
+  $('vT').textContent = st.T.toFixed(3); $('vH').textContent = st.h.toFixed(4);
+}
+function seg(id,cb){ const el = $(id); el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; setSeg(id,b.dataset.v); cb(b.dataset.v); }); }
+function setSeg(id,v){ $(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.v === v)); }
+seg('segMode', v => { st.mode = v; dirty = true; });
+seg('segView', v => { st.view = v; st.yJump = true; dirty = true; });
+seg('segP3',   v => { st.p3 = v; dirty = true; });
+document.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => startAnim(b.dataset.p)));
+$('stop').addEventListener('click', stopAnim);
+$('snap').addEventListener('change', e => { st.snap = e.target.checked; });
+$('zoom').addEventListener('change', e => { st.zoom = e.target.checked; st.yJump = true; dirty = true; });
+window.addEventListener('resize', () => { dirty = true; });
+
+// optional URL parameters, e.g. ?T=1&h=0&view=helm&mode=track&plot=chi&preset=hyst
+const q = new URLSearchParams(location.search);
+if (q.has('T') || q.has('h')) setTH(q.has('T') ? +q.get('T') : st.T, q.has('h') ? +q.get('h') : st.h);
+if (q.get('view') === 'helm'){ st.view = 'helm'; setSeg('segView','helm'); }
+if (q.get('mode') === 'track'){ st.mode = 'track'; setSeg('segMode','track'); }
+if (q.get('plot') === 'chi'){ st.p3 = 'chi'; setSeg('segP3','chi'); }
+if (q.get('preset') && PRESETS[q.get('preset')]) startAnim(q.get('preset'));
+
+buildHeat();
+requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
