@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ising Model · Phase-Transition Explorer</title>
+<title>Ising / Landau m⁶ Model · Tricritical Phase-Transition Explorer</title>
 <style>
 :root{
   --bg:#0d1017; --panel:#141923; --panel-2:#19202e; --line:#222938; --line-2:#2d364a;
   --text:#e8eaf2; --muted:#8c94a8; --faint:#5f677a;
-  --up:#f2836b; --down:#5aa9f0; --crit:#f5c84c; --spin:#a98bf5; --glob:#4fd1a5; --meta:#f0a85a; --accent:#7c86f5;
+  --up:#f2836b; --down:#5aa9f0; --crit:#f5c84c; --tri:#3ee7ff; --spin:#a98bf5; --glob:#4fd1a5; --meta:#f0a85a; --accent:#7c86f5;
 }
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Inter,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
@@ -29,8 +29,9 @@ main{max-width:1420px;margin:0 auto;padding:14px 32px 40px;display:grid;grid-tem
 .card-h .meta{font-size:.78rem;color:var(--faint);font-variant-numeric:tabular-nums}
 canvas{display:block;width:100%}
 #pd{height:410px;cursor:crosshair;outline:none;touch-action:none;border-radius:10px}
-#pd:focus-visible{box-shadow:0 0 0 2px var(--accent)}
+#pd:focus-visible,#p3:focus-visible{box-shadow:0 0 0 2px var(--accent)}
 #fe{height:315px;border-radius:10px}
+#p3{cursor:crosshair;outline:none;touch-action:none}
 .full{grid-column:1/-1}
 
 /* ---------- unified 3-plot response card ---------- */
@@ -44,20 +45,20 @@ canvas{display:block;width:100%}
 .trio canvas{height:195px;border-radius:8px}
 
 /* ---------- legends ---------- */
-.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.75rem;color:var(--muted);margin-top:10px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 15px;font-size:.75rem;color:var(--muted);margin-top:10px}
 .legend.inline{margin-top:0}
-.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend > span{display:inline-flex;align-items:center;gap:6px}
 .sw{display:inline-block;width:15px;height:0;border-top:2px solid}
 .dotk{display:inline-block;width:8px;height:8px;border-radius:50%}
-.bar{display:inline-block;width:44px;height:6px;border-radius:3px;background:linear-gradient(90deg,#4a86c9,#1e2433,#d0705c)}
+.bar{display:inline-block;width:38px;height:6px;border-radius:3px;background:linear-gradient(90deg,#161b29,#5560b8,#d47b6a)}
 
 /* ---------- controls ---------- */
 .controls{display:flex;flex-direction:column;gap:11px;margin-top:auto;padding-top:14px;border-top:1px solid var(--line)}
-.sliders{display:grid;grid-template-columns:1fr 1fr;gap:18px}
-.sliders label{display:flex;align-items:center;gap:10px;font-size:.8rem;color:var(--muted)}
-.sl-k{white-space:nowrap;min-width:34px}
-.sliders input{flex:1;accent-color:var(--accent);height:4px;cursor:pointer}
-.sliders output{font-variant-numeric:tabular-nums;color:var(--text);min-width:50px;text-align:right;font-size:.82rem}
+.sliders{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.sliders label{display:flex;align-items:center;gap:8px;font-size:.8rem;color:var(--muted)}
+.sl-k{white-space:nowrap;min-width:14px}
+.sliders input{flex:1;min-width:0;accent-color:var(--accent);height:4px;cursor:pointer}
+.sliders output{font-variant-numeric:tabular-nums;color:var(--text);min-width:46px;text-align:right;font-size:.8rem}
 .line{display:flex;flex-wrap:wrap;align-items:center;gap:7px}
 .line .k{font-size:.72rem;color:var(--faint);text-transform:uppercase;letter-spacing:.08em;margin-right:4px;min-width:48px}
 .spacer{flex:1}
@@ -84,6 +85,7 @@ button.stop:hover{background:rgba(242,131,107,.16);border-color:var(--up)}
 .ehr div b{display:block;font-size:.81rem;font-weight:600;color:var(--muted);margin-top:1px}
 .ehr .hot{border-color:rgba(242,131,107,.7);background:rgba(242,131,107,.08)} .ehr .hot b{color:var(--up)}
 .ehr .hot2{border-color:rgba(245,200,76,.7);background:rgba(245,200,76,.08)} .ehr .hot2 b{color:var(--crit)}
+.ehr .hot3{border-color:rgba(62,231,255,.7);background:rgba(62,231,255,.08)} .ehr .hot3 b{color:var(--tri)}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,.04)}
 .stats div{font-size:.72rem;color:var(--faint)}
 .stats b{display:block;font-size:.96rem;color:var(--text);font-weight:600;font-variant-numeric:tabular-nums;margin-top:1px}
@@ -120,50 +122,53 @@ code{font-family:Consolas,monospace;font-size:.81rem;color:#c9cdf7}
 <body>
 <header>
   <div>
-    <h1>Ising model · phase-transition explorer</h1>
-    <p>Explore how the free-energy landscape reshapes across first-order, second-order, and supercritical regimes.</p>
+    <h1>Ising / Landau <var>m</var>⁶ model · tricritical phase-transition explorer</h1>
+    <p>Move the pointer on the (<var>a</var>, <var>b</var>) phase diagram to inspect the corresponding sixth-order free-energy landscape and transition order.</p>
   </div>
-  <span class="unit-note">Mean-field equation of state · <var>k</var><sub>B</sub> = 1, <var>T</var><sub>c</sub> = <var>zJ</var> = 1</span>
+  <span class="unit-note">Mean-field Landau expansion · <var>f</var> = ½<var>am</var>² + ¼<var>bm</var>⁴ + ⅙<var>cm</var>⁶ − <var>hm</var> (<var>a</var> ∝ <var>T</var> − <var>T</var>₀, <var>c</var> = 1)</span>
 </header>
 
 <main>
-  <!-- ============ PHASE DIAGRAM ============ -->
+  <!-- ============ MAIN PANEL: (a, b) PHASE DIAGRAM OF THE m^6 MODEL ============ -->
   <section class="card">
-    <div class="card-h"><h2>Phase diagram · <var>m</var>(<var>T</var>, <var>h</var>)</h2><span class="meta">drag · click · arrow keys</span></div>
-    <canvas id="pd" tabindex="0" aria-label="Ising phase diagram with draggable pointer"></canvas>
+    <div class="card-h"><h2 id="tPD"><var>m</var>⁶ phase diagram · (<var>a</var>, <var>b</var>)</h2><span class="meta">drag · click · arrow keys</span></div>
+    <canvas id="pd" tabindex="0" aria-label="Phase diagram of the m^6 Landau model in the (a, b) plane"></canvas>
     <div class="legend" style="margin-bottom:12px">
       <span><i class="sw" style="border-color:#fff;border-top-width:2.5px"></i>1st-order line</span>
-      <span><i class="dotk" style="background:var(--crit)"></i>critical point</span>
+      <span><i class="sw" style="border-color:var(--crit);border-top-width:2.5px"></i>2nd-order line</span>
+      <span><i class="dotk" style="background:var(--tri);box-shadow:0 0 6px var(--tri)"></i>tricritical</span>
+      <span><i class="sw" style="border-color:rgba(217,220,255,.7);border-top-style:dotted"></i>crossover</span>
       <span><i class="sw" style="border-color:var(--spin);border-top-style:dashed"></i>spinodal</span>
-      <span><i class="bar"></i>equilibrium <var>m</var></span>
+      <span><i class="bar"></i><span>|<var>m</var>₀|</span></span>
     </div>
 
     <div class="controls">
       <div class="sliders">
-        <label><span class="sl-k"><var>T</var> / <var>T</var><sub>c</sub></span><input type="range" id="sT" min="0.02" max="2" step="0.001"><output id="vT"></output></label>
-        <label><span class="sl-k"><var>h</var></span><input type="range" id="sH" min="-0.5" max="0.5" step="0.0005"><output id="vH"></output></label>
+        <label title="Quadratic m² coefficient a ∝ (T − T₀)"><span class="sl-k"><var>a</var></span><input type="range" id="sA" min="-1" max="1" step="0.001"><output id="vA"></output></label>
+        <label title="Quartic m⁴ coefficient b (b > 0: 2nd order, b = 0: tricritical, b < 0: 1st order)"><span class="sl-k"><var>b</var></span><input type="range" id="sB" min="-1.6" max="1.6" step="0.005"><output id="vB"></output></label>
+        <label title="Conjugate external magnetic field h"><span class="sl-k"><var>h</var></span><input type="range" id="sH" min="-0.5" max="0.5" step="0.0005"><output id="vH"></output></label>
       </div>
       <div class="line"><span class="k">Tours</span>
-        <button data-p="first"  title="Sweep h at T = 0.6 Tc across the coexistence line: m jumps">1st order</button>
-        <button data-p="hyst"   title="Same sweep, but the system stays in its local minimum until the spinodal">Hysteresis</button>
-        <button data-p="second" title="Cool through Tc at h = 0: m grows continuously from zero">2nd order</button>
-        <button data-p="cross"  title="Sweep h at T = 1.4 Tc: smooth, no transition">Crossover</button>
-        <button data-p="around" title="Go from m < 0 to m > 0 around the critical point without a transition">Around <var>T</var><sub>c</sub></button>
+        <button data-p="second" title="Sweep a across 0 at b = +0.8, h = 0: continuous 2nd-order transition">2nd order (<var>b</var>&gt;0)</button>
+        <button data-p="tri"    title="Trace the phase boundary from 2nd-order (b > 0) through the tricritical point (0, 0) onto the 1st-order line">Tricritical</button>
+        <button data-p="firstA" title="Sweep a across b = −4(ca/3)^½ at b = −1.2, h = 0: thermal 1st-order jump with 3 wells">1st order (<var>b</var>&lt;0)</button>
+        <button data-p="wings"  title="Sweep h across both tricritical wings at b = −1.2, a = 0.34: double metamagnetic jump">Wings</button>
+        <button data-p="hyst"   title="Sweep h in Local minimum mode at b = −1.2: metastability and hysteresis">Hysteresis</button>
         <button id="stop" class="stop" title="Stop tour">■ Stop</button>
       </div>
       <div class="line"><span class="k">State</span>
-        <div class="seg" id="segMode"><button data-v="eq" class="on" title="Always occupies the global minimum">Equilibrium</button><button data-v="track" title="Follows the local minimum until it vanishes at the spinodal (hysteresis)">Local minimum</button></div>
+        <div class="seg" id="segMode"><button data-v="eq" class="on" title="Always occupies the global minimum">Equilibrium</button><button data-v="track" title="Follows the local minimum until it vanishes at a spinodal (hysteresis)">Local minimum</button></div>
         <span class="spacer"></span>
-        <label class="chk" title="Snap pointer to h = 0, T = Tc, and the critical point"><input type="checkbox" id="snap" checked>Snap</label>
+        <label class="chk" title="Snap pointer to coexistence lines, critical lines, and the tricritical point"><input type="checkbox" id="snap" checked>Snap</label>
         <label class="chk" title="Rescale energy axis so shallow barriers stay legible"><input type="checkbox" id="zoom" checked>Auto-zoom</label>
       </div>
     </div>
   </section>
 
-  <!-- ============ FREE ENERGY ============ -->
+  <!-- ============ FREE ENERGY / HELMHOLTZ LANDSCAPE ============ -->
   <section class="card">
     <div class="card-h"><h2>Free-energy landscape</h2>
-      <div class="seg" id="segView"><button data-v="landau" class="on" title="Landau potential f(m) = F(T,m) − h·m">Landau <var>f</var>(<var>m</var>) = <var>F</var> − <var>hm</var></button><button data-v="helm" title="Helmholtz free energy F(T,m) with supporting tangent of slope h">Helmholtz <var>F</var>(<var>m</var>)</button></div>
+      <div class="seg" id="segView"><button data-v="landau" class="on" title="Landau potential f(m) = F(a,b,m) − h·m">Landau <var>f</var>(<var>m</var>) = <var>F</var> − <var>hm</var></button><button data-v="helm" title="Helmholtz F(a,b,m) = ½am² + ¼bm⁴ + ⅙cm⁶ with convex hull & supporting tangent of slope h">Helmholtz <var>F</var>(<var>m</var>)</button></div>
     </div>
     <canvas id="fe"></canvas>
     <div class="legend">
@@ -175,10 +180,10 @@ code{font-family:Consolas,monospace;font-size:.81rem;color:#c9cdf7}
     <div id="info" class="info"></div>
   </section>
 
-  <!-- ============ UNIFIED RESPONSE PANEL ============ -->
+  <!-- ============ EQUATION OF STATE & (a, h) FIELD DIAGRAM ============ -->
   <section class="card full">
     <div class="card-h">
-      <h2>Equation of state &amp; response functions</h2>
+      <h2>Equation of state &amp; field phase diagram</h2>
       <div class="legend inline">
         <span><i class="sw" style="border-color:#d9dcff"></i>stable</span>
         <span><i class="sw" style="border-color:#d9dcff;border-top-style:dashed;opacity:.6"></i>metastable</span>
@@ -193,47 +198,42 @@ code{font-family:Consolas,monospace;font-size:.81rem;color:#c9cdf7}
         <canvas id="mh"></canvas>
       </div>
       <div class="trio-col">
-        <div class="trio-h"><h3>Thermal slice <span>· <var>m</var>(<var>T</var>)</span></h3><span class="meta" id="mMT"></span></div>
+        <div class="trio-h"><h3>Thermal slice <span>· <var>m</var>(<var>a</var>)</span></h3><span class="meta" id="mMT"></span></div>
         <canvas id="mt"></canvas>
       </div>
       <div class="trio-col">
-        <div class="trio-h"><h3 id="tP3">Specific heat <span>· <var>C</var>(<var>T</var>)</span></h3>
-          <div class="seg" id="segP3"><button data-v="C" class="on"><var>C</var></button><button data-v="chi">χ</button></div>
-        </div>
-        <canvas id="p3"></canvas>
+        <div class="trio-h"><h3>Field phase diagram <span>· <var>m</var>(<var>a</var>, <var>h</var>)</span></h3><span class="meta" id="mAH"></span></div>
+        <canvas id="p3" tabindex="0" aria-label="Field phase diagram in the (a, h) plane at fixed b"></canvas>
       </div>
     </div>
   </section>
 
   <!-- ============ THEORY ============ -->
   <details class="card full theory">
-    <summary>Reference · model equations, Ehrenfest classification &amp; suggested experiments</summary>
+    <summary>Reference · sixth-order Landau mean-field theory, tricriticality &amp; suggested experiments</summary>
     <div class="cols">
       <div>
-        <h4>Mean-field Ising model</h4>
-        Helmholtz free energy per spin at fixed magnetization <var>m</var> (<var>k</var><sub>B</sub> = 1, <var>T</var><sub>c</sub> = <var>zJ</var> = 1):
-        <span class="eq">F(T,m) = −½ m² + T [ (1+m)/2 · ln((1+m)/2) + (1−m)/2 · ln((1−m)/2) ]</span>
-        In an external field <var>h</var>, equilibrium minimizes <code>f(m) = F(T,m) − h m</code>, yielding the equation of state:
-        <span class="eq">m = tanh((m + h)/T)  ⇔  h = T·artanh(m) − m</span>
-        Near <var>T</var><sub>c</sub>: <code>f ≈ −T ln2 + ½(T−1)m² + (T/12)m⁴ − hm</code>. The Gibbs free energy <code>G(T,h) = min f</code> is the Legendre transform of <var>F</var>.
+        <h4>Sixth-order Landau model</h4>
+        In generalized mean-field Ising systems (e.g. spin-1 Blume–Capel with crystal field Δ, Ising metamagnets, or compressible lattices), the quartic coupling <var>b</var> can change sign, requiring retention of the stabilizing <var>m</var>⁶ term (<var>c</var> &gt; 0):
+        <span class="eq">F(a,b,m) = ½ a m² + ¼ b m⁴ + ⅙ c m⁶,   f(m) = F(a,b,m) − h m</span>
+        where <var>a</var> = <var>a</var>₀(<var>T</var> − <var>T</var>₀). Stationary points <var>f</var>'(<var>m</var>) = 0 give the mean-field equation of state:
+        <span class="eq">h = a m + b m³ + c m⁵</span>
       </div>
       <div>
-        <h4>Ehrenfest classification</h4>
+        <h4>Phase boundaries &amp; tricritical point</h4>
         <ul>
-          <li><b style="color:var(--up)">First order</b>: a first derivative of <var>G</var> is discontinuous. Crossing the white coexistence line, the global minimum switches wells and <var>m</var> = −∂<var>G</var>/∂<var>h</var> jumps by 2<var>m</var>₀. The intervening barrier enables metastability and hysteresis.</li>
-          <li><b style="color:var(--crit)">Second order</b>: first derivatives stay continuous while second derivatives diverge or jump. At (<var>T</var><sub>c</sub>, 0) the two wells merge into a flat quartic well; χ diverges and <var>C</var> jumps by 3/2.</li>
-          <li><b>No transition</b>: for <var>T</var> &gt; <var>T</var><sub>c</sub> (or <var>h</var> ≠ 0), <var>f</var>(<var>m</var>) has a single global minimum and all derivatives vary smoothly.</li>
+          <li><b style="color:var(--crit)">Second-order line (<var>a</var> = 0, <var>b</var> &gt; 0, <var>h</var> = 0)</b>: <var>m</var>₀ = (−<var>a</var>/<var>b</var>)<sup>½</sup> vanishes continuously (β = ½), with crossover region <var>b</var> ≈ (<var>c</var>|<var>a</var>|)<sup>½</sup>.</li>
+          <li><b style="color:var(--tri)">Tricritical point (<var>a</var> = <var>b</var> = <var>h</var> = 0)</b>: divides 2nd-order from 1st-order behavior; <var>f</var>(<var>m</var>) = ⅙<var>cm</var>⁶ gives β = ¼, δ = 5, γ = 1, α = ½, and meets two symmetric field wings.</li>
+          <li><b style="color:var(--up)">First-order line (<var>b</var> = −4(<var>ca</var>/3)<sup>½</sup>, <var>h</var> = 0)</b>: three degenerate wells coexist at <var>m</var> = 0 and <var>m</var> = ±Δ<var>m</var> with Δ<var>m</var> = (3<var>a</var>/<var>c</var>)<sup>¼</sup>.</li>
         </ul>
       </div>
       <div>
         <h4>Suggested experiments</h4>
         <ul>
-          <li>Place the pointer on the white line, then nudge <var>h</var> slightly: watch one of the twin wells turn metastable.</li>
-          <li>Switch <i>State</i> to <i>Local minimum</i> and run the <i>Hysteresis</i> tour to see the state stay trapped until the spinodal.</li>
-          <li>Slide along <var>h</var> = 0 toward <var>T</var><sub>c</sub>: the barrier shrinks as (1 − <var>T</var>)² until both wells coalesce into <var>m</var>⁴.</li>
-          <li>Toggle <i>Helmholtz F(m)</i> below <var>T</var><sub>c</sub> to inspect the non-convex hump and its flat convex-hull Maxwell construction.</li>
+          <li>Drag the pointer across the main <b>(<var>a</var>, <var>b</var>) phase diagram</b> (top left) to see how the free-energy curve on the right transforms across single-well, double-well, flat <var>m</var>⁶ tricritical, and three-well regions.</li>
+          <li>With <var>b</var> &lt; 0, look at the <b>Field phase diagram <var>m</var>(<var>a</var>, <var>h</var>)</b> (bottom right): the zero-field 1st-order line splits at the triple point into two <b>tricritical wings</b>; drag there (or use the <var>h</var> slider) to apply a field.</li>
+          <li>Run the <i>Wings</i> or <i>Hysteresis</i> tour to watch the double metamagnetic jump in <var>m</var>(<var>h</var>).</li>
         </ul>
-        Mean-field exponents: β = ½, γ = 1, δ = 3, α = 0 (jump). Exact 2D Ising exponents differ (β = 1/8, γ = 7/4, δ = 15), while the free-energy topology is unchanged.
       </div>
     </div>
   </details>
@@ -243,76 +243,189 @@ code{font-family:Consolas,monospace;font-size:.81rem;color:#c9cdf7}
 (() => {
 'use strict';
 const $ = id => document.getElementById(id);
-const COL = {up:'#f2836b',down:'#5aa9f0',crit:'#f5c84c',spin:'#a98bf5',glob:'#4fd1a5',meta:'#f0a85a',max:'#9aa1bd',
+const COL = {up:'#f2836b',down:'#5aa9f0',crit:'#f5c84c',tri:'#3ee7ff',spin:'#a98bf5',glob:'#4fd1a5',meta:'#f0a85a',max:'#9aa1bd',
   text:'#e8eaf2',muted:'#8c94a8',faint:'#5f677a',grid:'rgba(150,160,190,0.075)',neutral:'#d9dcff',uns:'#7d849c',bg:'#10141e'};
 const FONT = 'Inter, "Segoe UI", system-ui, sans-serif';
-const TMIN = 0.02, TMAX = 2, HMAX = 0.5;
-const clamp = (x,a,b) => Math.max(a, Math.min(b, x));
+const C6 = 1; // stabilizing m^6 coefficient c = 1
+const AMIN = -1, AMAX = 1, BMIN = -1.6, BMAX = 1.6, HMAX = 0.5, MMAX = 1.55;
+const clamp = (x,lo,hi) => Math.max(lo, Math.min(hi, x));
 
-/* ================= PHYSICS (mean-field Ising, kB = 1, Tc = 1) ================= */
-const xlx = x => x > 0 ? x*Math.log(x) : 0;
-function Fh(T,m){ if (m >= 1 || m <= -1) return -0.5; return -0.5*m*m + T*(xlx(0.5*(1+m)) + xlx(0.5*(1-m))); }
-const fL = (T,h,m) => Fh(T,m) - h*m;
-function hs(T){ if (T >= 1) return 0; const s = Math.sqrt(1-T); return s - T*Math.atanh(s); }
-function rootPos(T,h){
-  let m = 1;
-  for (let k=0;k<400;k++){
-    const th = Math.tanh((m+h)/T), F = m - th, dF = 1 - (1 - th*th)/T;
-    if (!(dF > 0)) break;
-    const mn = m - F/dF;
-    if (Math.abs(mn - m) < 1e-15){ m = mn; break; }
-    m = mn;
+/* ================= SIXTH-ORDER LANDAU PHYSICS (f = 1/2 a m^2 + 1/4 b m^4 + 1/6 c m^6 - h m) ================= */
+const Fh  = (a,b,m) => m*m*(0.5*a + m*m*(0.25*b + (C6/6)*m*m));
+const fL  = (a,b,h,m) => Fh(a,b,m) - h*m;
+const dfL = (a,b,h,m) => m*(a + m*m*(b + C6*m*m)) - h;
+const d2f = (a,b,m) => a + m*m*(3*b + 5*C6*m*m);
+const hEOS = (a,b,m) => m*(a + m*m*(b + C6*m*m));
+
+const a1st  = b => b >= 0 ? 0 : (3*b*b)/(16*C6);          // b = -4(c a / 3)^(1/2)
+const aSpin0 = b => b >= 0 ? 0 : (b*b)/(4*C6);            // b = -2(c a)^(1/2)
+const aWing = b => b >= 0 ? 0 : (9*b*b)/(20*C6);          // wing critical endpoint a_w
+const mWing = b => b >= 0 ? 0 : Math.sqrt(-3*b/(10*C6));  // wing critical endpoint m_w
+const hWing = b => { if (b >= 0) return 0; const mw = mWing(b); return hEOS(aWing(b), b, mw); };
+const b1stCurve = a => a <= 0 ? 0 : -4*Math.sqrt(C6*a/3);
+
+// Exact closed-form wing coexistence field h_coex(a, b) > 0 for b < 0 and a1st(b) <= a <= aWing(b)
+function wingInfo(a,b){
+  if (!(b < 0)) return null;
+  const a1 = a1st(b), aw = aWing(b);
+  if (a < a1 - 1e-12 || a > aw + 1e-12) return null;
+  const ac = clamp(a, a1, aw);
+  const disc = Math.max(0, 80*C6*ac - 11*b*b);
+  const s2 = (-9*b + 3*Math.sqrt(disc))/(80*C6);
+  const s = Math.sqrt(Math.max(0, s2));
+  const d2 = Math.max(0, -b/(2*C6) - (5/3)*s2);
+  const d = Math.sqrt(d2);
+  const hc = C6*s*(s2*s2 + (b/C6)*s2 + ac/C6 - d2*d2);
+  return {h: Math.max(0, hc), m1: Math.max(0, s - d), m2: s + d, s, d};
+}
+
+function bisectMonotone(g, lo, hi){
+  let glo = g(lo), ghi = g(hi);
+  if (Math.abs(glo) <= 1e-14) return lo;
+  if (Math.abs(ghi) <= 1e-14) return hi;
+  if ((glo < 0 && ghi < 0) || (glo > 0 && ghi > 0)) return null;
+  let x = 0.5*(lo + hi);
+  for (let k = 0; k < 70; k++){
+    const gx = g(x);
+    if (Math.abs(gx) <= 1e-15 || (hi - lo) < 1e-14) break;
+    if ((glo < 0 && gx < 0) || (glo > 0 && gx > 0)){ lo = x; glo = gx; }
+    else { hi = x; ghi = gx; }
+    x = 0.5*(lo + hi);
   }
-  return m;
+  return x;
 }
-const mEq = (T,h) => h >= 0 ? rootPos(T,h) : -rootPos(T,-h);
-const m0  = T => T >= 1 ? 0 : rootPos(T,0);
-function bis(g,a,b){
-  let ga = g(a), gb = g(b);
-  if (ga === 0) return a; if (gb === 0) return b; if (ga*gb > 0) return null;
-  for (let k=0;k<90;k++){ const c = 0.5*(a+b), gc = g(c); if (gc === 0) return c; if (ga*gc < 0){ b = c; } else { a = c; ga = gc; } }
-  return 0.5*(a+b);
-}
-function stationary(T,h){
-  const g = u => T*u - Math.tanh(u) - h;
-  const U = (1 + Math.abs(h))/T + 5, res = [];
-  const push = (u,type) => {
-    if (u === null) return;
-    if (res.length && Math.abs(res[res.length-1].u - u) < 1e-9) return;
-    const m = Math.tanh(u), c = Math.cosh(u), s = 1/(c*c);
-    res.push({u, m, s, type, fpp: -1 + T/s, f: fL(T,h,m)});
-  };
-  if (T >= 1){ push(bis(g,-U,U),'min'); }
-  else { const us = Math.atanh(Math.sqrt(1-T)); push(bis(g,-U,-us),'min'); push(bis(g,-us,us),'max'); push(bis(g,us,U),'min'); }
+
+function stationary(a,b,h){
+  const g = m => dfL(a,b,h,m);
+  const B = 2.2;
+  const pts = [-B, B];
+  const disc = 9*b*b - 20*a*C6;
+  if (disc >= 0){
+    const sd = Math.sqrt(disc);
+    const u1 = (-3*b - sd)/(10*C6), u2 = (-3*b + sd)/(10*C6);
+    [u1, u2].forEach(u => {
+      if (u > 1e-16){ const r = Math.sqrt(u); pts.push(-r, r); }
+      else if (Math.abs(u) <= 1e-16) pts.push(0);
+    });
+  }
+  pts.sort((x,y) => x - y);
+  const knots = [pts[0]];
+  for (let i = 1; i < pts.length; i++) if (pts[i] - knots[knots.length-1] > 1e-10) knots.push(pts[i]);
+
+  const roots = [];
+  for (let i = 0; i < knots.length - 1; i++){
+    const r = bisectMonotone(g, knots[i], knots[i+1]);
+    if (r !== null) roots.push(r);
+  }
+  for (const k of knots) if (Math.abs(k) < B && Math.abs(g(k)) < 1e-11) roots.push(k);
+  roots.sort((x,y) => x - y);
+  const uniq = [];
+  for (const r of roots){
+    if (!uniq.length || Math.abs(r - uniq[uniq.length-1]) > 1e-6) uniq.push(r);
+  }
+
+  const res = [];
+  for (let i = 0; i < uniq.length; i++){
+    const m = Math.abs(uniq[i]) < 1e-12 ? 0 : uniq[i];
+    const fpp = d2f(a,b,m);
+    let type = fpp > 1e-7 ? 'min' : fpp < -1e-7 ? 'max' : null;
+    if (!type){
+      const dL = i > 0 ? 0.4*(m - uniq[i-1]) : 0.02;
+      const dR = i < uniq.length - 1 ? 0.4*(uniq[i+1] - m) : 0.02;
+      const gL = g(m - Math.min(0.02, Math.max(1e-5, dL)));
+      const gR = g(m + Math.min(0.02, Math.max(1e-5, dR)));
+      if (gL < 0 && gR > 0) type = 'min';
+      else if (gL > 0 && gR < 0) type = 'max';
+      else type = 'infl';
+    }
+    if (type !== 'infl') res.push({m, type, fpp, f: fL(a,b,h,m)});
+  }
   return res;
 }
-function analyze(T,h){
-  const sp = stationary(T,h);
+
+function analyze(a,b,h){
+  const sp = stationary(a,b,h);
   const mins = sp.filter(p => p.type === 'min'), maxs = sp.filter(p => p.type === 'max');
   const fmin = Math.min(...mins.map(p => p.f));
-  mins.forEach(p => p.global = (p.f - fmin) <= 1e-12);
-  const nG = mins.filter(p => p.global).length;
-  let barrier = null;
-  if (maxs.length && mins.length > 1){ const ng = mins.filter(p => !p.global); barrier = maxs[0].f - (ng.length ? ng[0].f : fmin); }
-  return {T, h, sp, mins, maxs, fmin, coex: nG > 1, barrier};
+  const tol = 1e-7;
+  mins.forEach(p => p.global = (p.f - fmin) <= tol);
+  const glob = mins.filter(p => p.global), metas = mins.filter(p => !p.global);
+  const coex = glob.length > 1;
+  let barrier = null, barPair = null;
+  if (maxs.length && mins.length > 1){
+    if (coex){
+      for (const mx of maxs){
+        const hasL = glob.some(p => p.m < mx.m), hasR = glob.some(p => p.m > mx.m);
+        if (hasL && hasR){ barrier = mx.f - fmin; barPair = {mx, base: fmin, fromM: glob.find(p => p.m < mx.m).m}; }
+      }
+    }
+    if (barrier === null && metas.length){
+      for (let i = 0; i < mins.length; i++){
+        const mn = mins[i]; if (mn.global) continue;
+        const cands = [];
+        if (i > 0 && mins[i-1].f < mn.f){ const mx = maxs.find(x => x.m > mins[i-1].m && x.m < mn.m); if (mx) cands.push(mx); }
+        if (i < mins.length - 1 && mins[i+1].f < mn.f){ const mx = maxs.find(x => x.m > mn.m && x.m < mins[i+1].m); if (mx) cands.push(mx); }
+        if (cands.length){
+          const mx = cands.reduce((p,q) => p.f <= q.f ? p : q);
+          const dF = mx.f - mn.f;
+          if (barrier === null || dF < barrier || mn.m >= 0){ barrier = dF; barPair = {mx, base: mn.f, fromM: mn.m}; }
+        }
+      }
+    }
+  }
+  return {a, b, h, sp, mins, maxs, glob, metas, fmin, coex, barrier, barPair};
 }
-function region(T,h){
-  const line = h === 0, Tc = T === 1;
-  if (Tc && line) return 'critical';
-  if (Tc) return 'critIso';
-  if (T < 1 && line) return 'coex';
-  if (T < 1) return Math.abs(h) < hs(T) ? 'meta' : 'ordered';
-  return line ? 'paraZero' : 'para';
+
+function mEq(a,b,h){
+  const A = analyze(a,b,h), g = A.glob;
+  if (g.length === 1) return g[0].m;
+  return h >= 0 ? g[g.length - 1].m : g[0].m;
 }
-function resp(T,h,m){
-  const s = 1 - m*m, d = T - s;
-  if (Math.abs(d) < 1e-12) return {C: NaN, chi: Infinity};
-  return {C: s*(m+h)*(m+h)/(T*d), chi: s/d};
+function m0Outer(a,b){
+  const disc = b*b - 4*a*C6;
+  if (disc < 0) return 0;
+  const u = (-b + Math.sqrt(disc))/(2*C6);
+  return u > 0 ? Math.sqrt(u) : 0;
+}
+
+function region(a,b,h,A){
+  const zA = Math.abs(a) < 1e-6, zB = Math.abs(b) < 1e-6, zH = Math.abs(h) < 1e-6;
+  if (zA && zB && zH) return 'tricritical';
+  if (zA && b > 0 && zH) return 'critical';
+  if (b < 0 && zH && Math.abs(a - a1st(b)) < 2e-4) return 'triple';
+  if (b < 0 && Math.abs(a - aWing(b)) < 3e-4 && Math.abs(Math.abs(h) - hWing(b)) < 3e-4) return 'wingCrit';
+  if (b < 0 && !zH && A.coex) return 'wingCoex';
+  if (zH && A.coex) return 'coex';
+  if (A.mins.length > 1) return A.mins.length === 3 ? 'meta3' : 'meta';
+  if (zA && zH && b < 0) return 'coex';
+  if (zA && !zH) return zB ? 'triIso' : 'critIso';
+  if (a < 0) return 'ordered';
+  return zH ? 'paraZero' : 'para';
+}
+
+function resp(a,b,m){
+  const fpp = d2f(a,b,m);
+  if (Math.abs(fpp) < 1e-11) return {C: Infinity, chi: Infinity};
+  const T = Math.max(0, 1 + a);
+  return {chi: 1/fpp, C: T*m*m/fpp};
+}
+
+function lowerHull(pts){
+  const H = [];
+  for (const p of pts){
+    while (H.length >= 2){
+      const q = H[H.length - 2], r = H[H.length - 1];
+      if ((r[0] - q[0])*(p[1] - q[1]) - (r[1] - q[1])*(p[0] - q[0]) <= 1e-12) H.pop();
+      else break;
+    }
+    H.push(p);
+  }
+  return H;
 }
 
 /* ================= STATE ================= */
-const st = {T:0.6, h:0, m:null, mode:'eq', view:'landau', p3:'C', snap:true, zoom:true,
-  anim:null, trail:[], yLo:null, yHi:null, yJump:false, drag:false, A:null, R:null, pdAx:null};
+const st = {a: 0.27, b: -1.2, h: 0, m: null, mode:'eq', view:'landau', snap:true, zoom:true,
+  anim:null, trail:[], yLo:null, yHi:null, yJump:false, drag:null, A:null, R:null, pdAx:null, ahAx:null, heatB:null};
 
 /* ================= DRAWING HELPERS ================= */
 function prep(cv){
@@ -340,7 +453,6 @@ function fmtTick(v,step){
   const d = Math.max(0, Math.ceil(-Math.log10(step) - 1e-9));
   return d > 4 ? v.toExponential(0) : v.toFixed(d);
 }
-// draws axis title supporting `_{sub}` notation cleanly
 function drawRichLabel(ctx,str,x,y,baseSize=11.5){
   const segs = [];
   let re = /_\{([^}]+)\}/g, last = 0, m;
@@ -373,7 +485,12 @@ function drawFrame(ctx,ax,o={}){
   ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
   yt.ticks.forEach(v => ctx.fillText(fmtTick(v,yt.step), ax.l-7, ax.Y(v)));
   ctx.fillStyle = COL.muted;
-  if (o.xlabel) drawRichLabel(ctx, o.xlabel, ax.l+ax.pw/2, ax.H-7, 11.5);
+  if (o.xlabel){
+    if (o.xlabel.length <= 2 && !o.xlabel.includes('_')){
+      ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font='italic 12.5px Georgia, serif';
+      ctx.fillText(o.xlabel, ax.l+ax.pw/2, ax.H-7);
+    } else drawRichLabel(ctx, o.xlabel, ax.l+ax.pw/2, ax.H-7, 11.5);
+  }
   if (o.ylabel){
     if (o.ylabel.length <= 2 && !o.ylabel.includes('_')){
       ctx.textAlign='center'; ctx.textBaseline='middle'; ctx.font='italic 12.5px Georgia, serif';
@@ -407,15 +524,31 @@ function dot(ctx,x,y,r,fill,stroke,lw=2){
 function diamond(ctx,x,y,r,c){ ctx.beginPath(); ctx.moveTo(x,y-r); ctx.lineTo(x+r,y); ctx.lineTo(x,y+r); ctx.lineTo(x-r,y); ctx.closePath(); ctx.fillStyle=c; ctx.fill(); }
 function rr(ctx,x,y,w,h,r){ ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
 function txt(ctx,s,x,y,o={}){
-  ctx.save(); ctx.font = o.font || ('11px '+FONT);
-  const tw = ctx.measureText(s).width, al = o.align || 'left';
+  ctx.save();
+  const baseFont = o.font || ('11px '+FONT);
+  const mSz = /(\d+(?:\.\d+)?)px/.exec(baseFont);
+  const bSz = mSz ? parseFloat(mSz[1]) : 11;
+  const supFont = baseFont.replace(/(\d+(?:\.\d+)?)px/, `${(bSz*0.76).toFixed(1)}px`);
+  const segs = [];
+  let re = /\^\{([^}]+)\}/g, last = 0, mm;
+  while ((mm = re.exec(s)) !== null){
+    if (mm.index > last) segs.push({t:s.slice(last,mm.index), sup:false});
+    segs.push({t:mm[1], sup:true});
+    last = re.lastIndex;
+  }
+  if (last < s.length) segs.push({t:s.slice(last), sup:false});
+  let tw = 0;
+  segs.forEach(g => { ctx.font = g.sup ? supFont : baseFont; g.w = ctx.measureText(g.t).width; tw += g.w; });
+  const al = o.align || 'left';
   let x0 = al === 'left' ? x : al === 'center' ? x - tw/2 : x - tw;
   if (o.keep){ x0 = clamp(x0, o.keep.l+6, o.keep.l+o.keep.pw-tw-6); y = clamp(y, o.keep.t+10, o.keep.t+o.keep.ph-10); }
   if (o.bg){
     ctx.fillStyle = o.bg; rr(ctx,x0-7,y-9.5,tw+14,19,9.5); ctx.fill();
     if (o.border){ ctx.strokeStyle = o.border; ctx.lineWidth = 1; ctx.stroke(); }
   }
-  ctx.fillStyle = o.c || COL.muted; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(s,x0,y+0.5);
+  ctx.fillStyle = o.c || COL.muted; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  let cur = x0;
+  segs.forEach(g => { ctx.font = g.sup ? supFont : baseFont; ctx.fillText(g.t, cur, y + (g.sup ? -3.2 : 0.5)); cur += g.w; });
   ctx.restore();
 }
 function arrow(ctx,x1,y1,x2,y2,c,both,lw=1.5){
@@ -426,141 +559,248 @@ function arrow(ctx,x1,y1,x2,y2,c,both,lw=1.5){
   if (Math.hypot(x2-x1,y2-y1) > 12){ head(x2,y2,x1,y1); if (both) head(x1,y1,x2,y2); }
   ctx.restore();
 }
-const mColor = m => m > 0.02 ? COL.up : m < -0.02 ? COL.down : COL.neutral;
-const regionColor = (R,h) => ({coex:'#ffffff',critical:COL.crit,critIso:COL.crit,meta:COL.meta,para:COL.neutral,paraZero:COL.neutral})[R] || (h>0?COL.up:COL.down);
+const mColor = m => m > 0.025 ? COL.up : m < -0.025 ? COL.down : COL.neutral;
+const regionColor = (R,h) => ({tricritical:COL.tri,triIso:COL.tri,critical:COL.crit,critIso:COL.crit,wingCrit:COL.crit,
+  coex:'#ffffff',triple:'#ffffff',wingCoex:'#ffffff',meta:COL.meta,meta3:COL.meta,para:COL.neutral,paraZero:COL.neutral})[R] || (h>0?COL.up:COL.down);
 const fmtE = v => (v == null || !isFinite(v)) ? '—' : (Math.abs(v) < 1e-3 && v !== 0 ? v.toExponential(2) : v.toFixed(4));
 
-/* ================= PHASE-DIAGRAM HEATMAP ================= */
-const heat = document.createElement('canvas');
-function buildHeat(){
-  const nx = 360, ny = 180; heat.width = nx; heat.height = ny;
-  const c = heat.getContext('2d'), img = c.createImageData(nx,ny);
-  const bg = [16,20,30], up = [242,131,107], dn = [90,169,240];
-  for (let j=0;j<ny;j++){
-    const h = HMAX - (j+0.5)/ny*2*HMAX;
-    for (let i=0;i<nx;i++){
-      const T = Math.max(0.004,(i+0.5)/nx*TMAX), m = mEq(T,h);
-      const a = 0.03 + 0.40*Math.pow(Math.abs(m),0.9), col = m >= 0 ? up : dn, k = 4*(j*nx+i);
-      img.data[k] = bg[0]+(col[0]-bg[0])*a; img.data[k+1] = bg[1]+(col[1]-bg[1])*a; img.data[k+2] = bg[2]+(col[2]-bg[2])*a; img.data[k+3] = 255;
+/* ================= HEATMAPS ================= */
+// 1) Precomputed (a, b) zero-field spontaneous magnetization |m_0(a, b)| heatmap for the main diagram (#pd)
+const heatAB = document.createElement('canvas');
+function buildHeatAB(){
+  const nx = 320, ny = 220; heatAB.width = nx; heatAB.height = ny;
+  const c = heatAB.getContext('2d'), img = c.createImageData(nx,ny);
+  const bg = [16,20,30], mid = [85,96,184], hi = [232,125,104];
+  for (let j = 0; j < ny; j++){
+    const b = BMAX - (j + 0.5)/ny*(BMAX - BMIN);
+    const a1 = a1st(b);
+    for (let i = 0; i < nx; i++){
+      const a = AMIN + (i + 0.5)/nx*(AMAX - AMIN);
+      const m = (a < a1) ? m0Outer(a,b) : 0;
+      const t = Math.min(1, m / 1.45);
+      // Smooth two-stop blend: dark bg -> indigo -> warm coral as |m0| grows
+      let r = bg[0], g = bg[1], bl = bg[2];
+      if (t > 0){
+        const u = Math.pow(t, 0.82) * 0.46;
+        const c1 = t < 0.55 ? mid : hi, w2 = t < 0.55 ? (t/0.55) : ((t-0.55)/0.45);
+        const cr = t < 0.55 ? (bg[0] + (mid[0]-bg[0])*w2) : (mid[0] + (hi[0]-mid[0])*w2);
+        const cg = t < 0.55 ? (bg[1] + (mid[1]-bg[1])*w2) : (mid[1] + (hi[1]-mid[1])*w2);
+        const cb = t < 0.55 ? (bg[2] + (mid[2]-bg[2])*w2) : (mid[2] + (hi[2]-mid[2])*w2);
+        r = bg[0] + (cr - bg[0])*(0.35 + 0.65*u/0.46)*0.42;
+        g = bg[1] + (cg - bg[1])*(0.35 + 0.65*u/0.46)*0.42;
+        bl = bg[2] + (cb - bg[2])*(0.35 + 0.65*u/0.46)*0.42;
+      }
+      const k = 4*(j*nx + i);
+      img.data[k] = r; img.data[k+1] = g; img.data[k+2] = bl; img.data[k+3] = 255;
     }
   }
   c.putImageData(img,0,0);
 }
 
-/* ================= PHASE DIAGRAM ================= */
+// 2) Dynamic (a, h) magnetization heatmap at current b for bottom-right diagram (#p3)
+const heatAH = document.createElement('canvas');
+function ensureHeatAH(b){
+  if (st.heatB !== null && Math.abs(st.heatB - b) < 1e-6) return;
+  st.heatB = b;
+  const nx = 180, ny = 100; heatAH.width = nx; heatAH.height = ny;
+  const c = heatAH.getContext('2d'), img = c.createImageData(nx,ny);
+  const bg = [16,20,30], up = [242,131,107], dn = [90,169,240];
+  for (let i = 0; i < nx; i++){
+    const a = AMIN + (i + 0.5)/nx*(AMAX - AMIN);
+    const wi = b < 0 ? wingInfo(a,b) : null;
+    for (let j = 0; j < ny; j++){
+      const h = HMAX - (j + 0.5)/ny*2*HMAX;
+      let m = 0;
+      if (Math.abs(h) < 1e-9){
+        m = (a < a1st(b)) ? m0Outer(a,b) : 0;
+      } else {
+        const sg = h >= 0 ? 1 : -1, ah = Math.abs(h);
+        if (wi && ah < wi.h){
+          m = sg * (bisectMonotone(x => dfL(a,b,ah,x), 0, wi.m1 + 0.05) ?? mEq(a,b,ah));
+        } else {
+          const disc = 9*b*b - 20*a*C6;
+          const uMax = disc > 0 ? Math.max(0, (-3*b + Math.sqrt(disc))/(10*C6)) : 0;
+          const lo = Math.sqrt(uMax);
+          m = sg * (bisectMonotone(x => dfL(a,b,ah,x), lo, 2.1) ?? bisectMonotone(x => dfL(a,b,ah,x), 0, lo) ?? mEq(a,b,ah));
+        }
+      }
+      const al = 0.03 + 0.39*Math.pow(Math.min(1, Math.abs(m)/1.25), 0.88), col = m >= 0 ? up : dn, k = 4*(j*nx+i);
+      img.data[k] = bg[0]+(col[0]-bg[0])*al; img.data[k+1] = bg[1]+(col[1]-bg[1])*al; img.data[k+2] = bg[2]+(col[2]-bg[2])*al; img.data[k+3] = 255;
+    }
+  }
+  c.putImageData(img,0,0);
+}
+
+/* ================= PANEL 1 (MAIN): m^6 PHASE DIAGRAM IN (a, b) ================= */
 const cvPD = $('pd'), cvFE = $('fe'), cvMH = $('mh'), cvMT = $('mt'), cvP3 = $('p3');
 function drawPD(){
+  const zH = Math.abs(st.h) < 1e-6;
+  $('tPD').innerHTML = `<var>m</var>⁶ phase diagram · (<var>a</var>, <var>b</var>) <span style="text-transform:none;letter-spacing:0;font-weight:400;color:var(--faint)">${zH ? 'at <var>h</var> = 0' : `at <var>h</var> = ${st.h.toFixed(3)}`}</span>`;
   const {ctx,w,h} = prep(cvPD);
-  const ax = mkAx(w,h,[0,TMAX],[-HMAX,HMAX],{l:44,r:12,t:6,b:36}); st.pdAx = ax;
+  const ax = mkAx(w,h,[AMIN,AMAX],[BMIN,BMAX],{l:44,r:12,t:6,b:36}); st.pdAx = ax;
   ctx.save(); rr(ctx,ax.l,ax.t,ax.pw,ax.ph,8); ctx.clip();
-  ctx.imageSmoothingEnabled = true; ctx.drawImage(heat,ax.l,ax.t,ax.pw,ax.ph); ctx.restore();
-  drawFrame(ctx,ax,{xlabel:'T / T_{c}', ylabel:'h', noBg:true, ylOff:30});
+  ctx.imageSmoothingEnabled = true; ctx.drawImage(heatAB,ax.l,ax.t,ax.pw,ax.ph); ctx.restore();
+  drawFrame(ctx,ax,{xlabel:'a   (∝ T − T_{0})', ylabel:'b', noBg:true, ylOff:30});
   clip(ctx,ax);
-  // metastable band and spinodals
-  const Ts = []; for (let i=0;i<=240;i++) Ts.push(0.003 + i/240*(1-0.003));
+
+  // Coordinate axes a = 0 and b = 0 intersecting at the tricritical origin (0, 0)
+  line(ctx,ax,[[AMIN,0],[AMAX,0]],{c:'rgba(195,205,235,0.24)',w:1.1});
+  line(ctx,ax,[[0,BMIN],[0,0]],{c:'rgba(195,205,235,0.22)',w:1.1,dash:[3,4]});
+
+  // 3-well metastability wedge (0 <= a <= b^2/(4c), b < 0) & outer spinodal b = -2(ca)^(1/2)
+  const sp3 = [];
+  for (let i = 0; i <= 160; i++){
+    const av = i/160*AMAX, bv = -2*Math.sqrt(C6*av);
+    if (bv >= BMIN - 0.1) sp3.push([av, bv]);
+  }
   ctx.beginPath();
-  Ts.forEach((T,i) => { const x = ax.X(T), y = cy(ax.Y(hs(T))); i ? ctx.lineTo(x,y) : ctx.moveTo(x,y); });
-  for (let i=Ts.length-1;i>=0;i--) ctx.lineTo(ax.X(Ts[i]), cy(ax.Y(-hs(Ts[i]))));
-  ctx.closePath(); ctx.fillStyle = 'rgba(169,139,245,0.065)'; ctx.fill();
-  [1,-1].forEach(sg => line(ctx,ax,Ts.map(T => [T, sg*hs(T)]),{c:COL.spin,w:1.3,dash:[5,5],a:0.78}));
-  // h = 0 above Tc, first-order line
-  line(ctx,ax,[[1,0],[TMAX,0]],{c:'rgba(231,233,240,0.32)',w:1.1,dash:[2,5]});
-  line(ctx,ax,[[0,0],[1,0]],{c:'#ffffff',w:2.8,glow:'rgba(255,255,255,0.55)'});
-  // quiet corner labels
-  const L = (s,T,hh,c,al='left') => txt(ctx,s,ax.X(T),ax.Y(hh),{c,align:al,font:'500 10.5px '+FONT});
-  L('m > 0', 0.05, 0.455, 'rgba(242,131,107,0.82)');
-  L('m < 0', 0.05,-0.455, 'rgba(90,169,240,0.88)');
-  L('paramagnet', 1.95, 0.455, 'rgba(217,220,255,0.55)', 'right');
-  // tour path
+  ctx.moveTo(ax.X(0), ax.Y(0));
+  sp3.forEach(p => ctx.lineTo(ax.X(p[0]), cy(ax.Y(p[1]))));
+  ctx.lineTo(ax.X(0), ax.Y(BMIN));
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(169,139,245,0.07)'; ctx.fill();
+  line(ctx,ax,sp3,{c:COL.spin,w:1.35,dash:[5,5],a:0.78});
+
+  // Crossover region in upper-left (a < 0, b > 0): b ≈ (c |a|)^(1/2)
+  const cross = [];
+  for (let i = 0; i <= 160; i++){
+    const av = -i/160*Math.abs(AMIN);
+    cross.push([av, Math.sqrt(C6*Math.abs(av))]);
+  }
+  line(ctx,ax,cross,{c:'rgba(220,224,255,0.58)',w:1.9,dash:[2.5,4]});
+
+  // Line of second-order transitions: a = 0, b > 0
+  line(ctx,ax,[[0,0],[0,BMAX]],{c:COL.crit,w:2.8,glow:'rgba(245,200,76,0.5)'});
+
+  // Line of first-order transitions: b = -4(ca/3)^(1/2)
+  const fo = [];
+  for (let i = 0; i <= 200; i++){
+    const av = i/200*AMAX, bv = b1stCurve(av);
+    if (bv >= BMIN - 0.15) fo.push([av, bv]);
+  }
+  line(ctx,ax,fo,{c:'#ffffff',w:3.0,glow:'rgba(255,255,255,0.6)'});
+
+  // Clean region & boundary labels (no duplicate free-energy inset pictures)
+  txt(ctx,'ordered  (m = ±m₀)', ax.X(-0.94), ax.Y(-1.42), {c:'rgba(232,165,152,0.78)',font:'500 10.5px '+FONT});
+  txt(ctx,'disordered  (m = 0)', ax.X(0.94), ax.Y(1.42), {align:'right',c:'rgba(217,220,255,0.58)',font:'500 10.5px '+FONT});
+  txt(ctx,'Line of 2nd-order transitions', ax.X(0.045), ax.Y(1.22), {c:COL.crit,font:'500 11px '+FONT,keep:ax});
+  txt(ctx,'Crossover · b ≈ (c|a|)^{1/2}', ax.X(-0.92), ax.Y(1.22), {c:'rgba(220,224,255,0.75)',font:'11px '+FONT,keep:ax});
+  txt(ctx,'Tricritical point', ax.X(-0.045), ax.Y(-0.13), {align:'right',c:COL.tri,font:'600 11px '+FONT,keep:ax});
+  txt(ctx,'Line of 1st-order transitions · b = −4(ca/3)^{1/2}', ax.X(0.19), ax.Y(-1.30), {align:'right',c:'rgba(255,255,255,0.9)',font:'500 11px '+FONT,keep:ax});
+  txt(ctx,'Δm = (3a/c)^{1/4}', ax.X(0.19), ax.Y(-1.46), {align:'right',c:'rgba(232,234,242,0.72)',font:'10.5px '+FONT,keep:ax});
+  txt(ctx,'3-well spinodal · b = −2(ca)^{1/2}', ax.X(0.56), ax.Y(-0.92), {c:'rgba(186,162,250,0.82)',font:'10.5px '+FONT,keep:ax});
+
+  // Tour path projected onto (a, b)
   if (st.anim){
-    const pts = []; for (let i=0;i<=300;i++){ const p = st.anim.P.path(i/300); pts.push([p.T,p.h]); }
+    const pts = []; for (let i=0;i<=260;i++){ const p = st.anim.P.path(i/260); pts.push([p.a,p.b]); }
     line(ctx,ax,pts,{c:'rgba(255,255,255,0.45)',w:1.3,dash:[2,4]});
   }
   ctx.restore();
-  // critical point
-  const cx = ax.X(1), cyy = ax.Y(0);
-  ctx.save(); ctx.shadowColor = COL.crit; ctx.shadowBlur = 10; dot(ctx,cx,cyy,5.2,COL.crit); ctx.restore();
-  // pointer
-  const px = ax.X(st.T), py = ax.Y(st.h), rc = regionColor(st.R, st.h);
+
+  // Tricritical point marker at (0, 0)
+  const tx = ax.X(0), ty = ax.Y(0);
+  ctx.save(); ctx.shadowColor = COL.tri; ctx.shadowBlur = 13;
+  dot(ctx,tx,ty,5.8,COL.tri,'#0d1017',1.5);
+  ctx.restore();
+
+  // Pointer at (st.a, st.b)
+  const px = ax.X(st.a), py = ax.Y(st.b), rc = regionColor(st.R, st.h);
   ctx.save(); ctx.setLineDash([2,4]); ctx.strokeStyle = 'rgba(255,255,255,0.20)'; ctx.lineWidth = 1;
   ctx.beginPath(); ctx.moveTo(px,ax.t+ax.ph); ctx.lineTo(px,py); ctx.lineTo(ax.l,py); ctx.stroke(); ctx.restore();
   dot(ctx,px,py,9,'rgba(13,16,23,0.4)',rc,2.2); dot(ctx,px,py,2.8,rc);
-  const right = px < ax.l + ax.pw - 160, above = py > ax.t + 32;
-  txt(ctx,`T = ${st.T.toFixed(3)} · h = ${st.h.toFixed(4)}`, right ? px+14 : px-14, above ? py-17 : py+17,
+  const lbl = zH ? `a = ${st.a.toFixed(3)} · b = ${st.b.toFixed(3)}` : `a = ${st.a.toFixed(3)} · b = ${st.b.toFixed(3)} · h = ${st.h.toFixed(3)}`;
+  const right = px < ax.l + ax.pw - (zH ? 180 : 240), above = py > ax.t + 32;
+  txt(ctx, lbl, right ? px+14 : px-14, above ? py-17 : py+17,
       {align:right?'left':'right', c:COL.text, bg:'rgba(13,16,23,0.88)', border:'rgba(255,255,255,0.10)', keep:ax});
 }
 
-/* ================= FREE-ENERGY LANDSCAPE ================= */
+/* ================= PANEL 2: FREE-ENERGY / HELMHOLTZ LANDSCAPE ================= */
 function drawFE(){
-  const A = st.A, T = st.T, H = st.h, helm = st.view === 'helm';
+  const A = st.A, av = st.a, bv = st.b, hv = st.h, helm = st.view === 'helm';
   const {ctx,w,h} = prep(cvFE);
-  const M0 = m0(T);
-  const val = helm ? (m => Fh(T,m)) : (m => fL(T,H,m));
-  const ref = helm ? Fh(T,M0) : A.fmin;
+  const A0 = helm ? analyze(av,bv,0) : A;
+  const val = helm ? (m => Fh(av,bv,m)) : (m => fL(av,bv,hv,m));
+  const ref = helm ? A0.fmin : A.fmin;
   const N = 900, P = [];
-  for (let i=0;i<=N;i++){ const m = -1 + 2*i/N; P.push([m, val(m)-ref]); }
-  let a = -1, b = 1;
+  for (let i=0;i<=N;i++){ const m = -MMAX + 2*MMAX*i/N; P.push([m, val(m)-ref]); }
+
+  let a = -MMAX, b = MMAX;
   if (st.zoom){
-    const sm = A.sp.map(p => p.m); if (helm) sm.push(-M0, M0);
-    const pad = A.maxs.length ? 0.25 : 0.6;
-    a = Math.max(-1, Math.min(...sm) - pad); b = Math.min(1, Math.max(...sm) + pad);
+    const sm = A.sp.map(p => p.m);
+    if (helm) A0.sp.forEach(p => sm.push(p.m));
+    const pad = (A.maxs.length || (helm && A0.maxs.length)) ? 0.28 : 0.65;
+    a = Math.max(-MMAX, Math.min(...sm) - pad); b = Math.min(MMAX, Math.max(...sm) + pad);
   }
   let lo = Infinity, hi = -Infinity;
   P.forEach(([m,y]) => { if (m >= a-1e-9 && m <= b+1e-9){ lo = Math.min(lo,y); hi = Math.max(hi,y); } });
   A.sp.forEach(p => { const y = val(p.m)-ref; lo = Math.min(lo,y); hi = Math.max(hi,y); });
-  if (helm) A.mins.filter(p => p.global).forEach(p => { lo = Math.min(lo, Fh(T,p.m)-ref-H*p.m); });
-  const span = Math.max(hi-lo, 1e-7), tLo = lo - 0.13*span, tHi = hi + 0.10*span;
+  if (helm) A.glob.forEach(p => { lo = Math.min(lo, Fh(av,bv,p.m)-ref-hv*p.m); });
+  const span = Math.max(hi-lo, 1e-7), tLo = lo - 0.14*span, tHi = hi + 0.11*span;
   let easing = false;
   if (st.yLo === null || st.yJump){ st.yLo = tLo; st.yHi = tHi; st.yJump = false; }
   else {
     st.yLo += (tLo-st.yLo)*0.22; st.yHi += (tHi-st.yHi)*0.22;
     if (Math.abs(tLo-st.yLo) > 2e-3*span || Math.abs(tHi-st.yHi) > 2e-3*span) easing = true; else { st.yLo = tLo; st.yHi = tHi; }
   }
-  const ax = mkAx(w,h,[-1,1],[st.yLo,st.yHi],{l:56,r:12,t:6,b:36});
+  const ax = mkAx(w,h,[-MMAX,MMAX],[st.yLo,st.yHi],{l:56,r:12,t:6,b:36});
   drawFrame(ctx,ax,{xlabel:'m', ylabel: helm ? 'F(m) − F_{min}' : 'f(m) − f_{min}', ylOff:46});
   clip(ctx,ax);
+
   const grad = ctx.createLinearGradient(0,ax.t,0,ax.t+ax.ph);
   grad.addColorStop(0,'rgba(124,134,245,0.14)'); grad.addColorStop(1,'rgba(124,134,245,0.01)');
   ctx.beginPath(); P.forEach(([m,y],i) => { const X = ax.X(m), Y = cy(ax.Y(y)); i ? ctx.lineTo(X,Y) : ctx.moveTo(X,Y); });
-  ctx.lineTo(ax.X(1),ax.t+ax.ph+2); ctx.lineTo(ax.X(-1),ax.t+ax.ph+2); ctx.closePath(); ctx.fillStyle = grad; ctx.fill();
-  const cg = ctx.createLinearGradient(ax.X(-1),0,ax.X(1),0);
+  ctx.lineTo(ax.X(MMAX),ax.t+ax.ph+2); ctx.lineTo(ax.X(-MMAX),ax.t+ax.ph+2); ctx.closePath(); ctx.fillStyle = grad; ctx.fill();
+  const cg = ctx.createLinearGradient(ax.X(-MMAX),0,ax.X(MMAX),0);
   cg.addColorStop(0,'#8cc4f5'); cg.addColorStop(0.5,'#e7e9f0'); cg.addColorStop(1,'#f5ad9c');
   line(ctx,ax,P,{c:cg,w:2.3});
 
-  const glob = A.mins.filter(p => p.global), metas = A.mins.filter(p => !p.global);
+  const glob = A.glob, metas = A.metas;
   if (helm){
-    if (T < 1){
-      line(ctx,ax,P.filter(p => Math.abs(p[0]) < M0),{c:COL.bg,w:3.5});
-      line(ctx,ax,P.filter(p => Math.abs(p[0]) < M0),{c:COL.uns,w:1.6,dash:[3,4]});
-      line(ctx,ax,[[-M0,0],[M0,0]],{c:COL.glob,w:2.2,dash:[8,5]});
-      txt(ctx,'convex hull (phase coexistence)', ax.X(0), ax.Y(0)-11, {align:'center',c:COL.glob,keep:ax});
+    const hull = lowerHull(P);
+    const bridges = [];
+    const stepM = 2*MMAX/N;
+    for (let i = 0; i < hull.length - 1; i++){
+      if (hull[i+1][0] - hull[i][0] > 3.5*stepM) bridges.push([hull[i], hull[i+1]]);
     }
-    metas.forEach(p => { const y0 = Fh(T,p.m)-ref; line(ctx,ax,[[-1,y0-H*(1+p.m)],[1,y0+H*(1-p.m)]],{c:COL.meta,w:1,dash:[3,5],a:0.4}); });
+    bridges.forEach(([p1, p2]) => {
+      line(ctx,ax,P.filter(p => p[0] > p1[0] && p[0] < p2[0]),{c:COL.bg,w:3.5});
+      line(ctx,ax,P.filter(p => p[0] > p1[0] && p[0] < p2[0]),{c:COL.uns,w:1.6,dash:[3,4]});
+      line(ctx,ax,[p1, p2],{c:COL.glob,w:2.2,dash:[8,5]});
+    });
+    if (bridges.length){
+      const b0 = bridges[bridges.length - 1];
+      const xm = 0.5*(b0[0][0] + b0[1][0]), ym = 0.5*(b0[0][1] + b0[1][1]);
+      txt(ctx,'convex hull (coexistence)', ax.X(xm), ax.Y(ym)-11, {align:'center',c:COL.glob,keep:ax});
+    }
+    metas.forEach(p => { const y0 = Fh(av,bv,p.m)-ref; line(ctx,ax,[[-MMAX,y0-hv*(MMAX+p.m)],[MMAX,y0+hv*(MMAX-p.m)]],{c:COL.meta,w:1,dash:[3,5],a:0.4}); });
     glob.forEach(p => {
-      const y0 = Fh(T,p.m)-ref;
-      line(ctx,ax,[[-1,y0-H*(1+p.m)],[1,y0+H*(1-p.m)]],{c:COL.crit,w:1.5,dash:[6,4],a:0.85});
-      dot(ctx,ax.X(0),ax.Y(y0-H*p.m),3.5,COL.crit);
+      const y0 = Fh(av,bv,p.m)-ref;
+      line(ctx,ax,[[-MMAX,y0-hv*(MMAX+p.m)],[MMAX,y0+hv*(MMAX-p.m)]],{c:COL.crit,w:1.5,dash:[6,4],a:0.85});
+      dot(ctx,ax.X(0),ax.Y(y0-hv*p.m),3.5,COL.crit);
     });
     const g0 = glob[0];
-    txt(ctx,'G(T,h)', ax.X(0)-8, ax.Y(Fh(T,g0.m)-ref-H*g0.m), {align:'right',c:COL.crit,keep:ax});
-    txt(ctx,`tangent slope h = ${H.toFixed(3)}`, ax.l+10, ax.t+14, {c:'rgba(245,200,76,0.85)'});
+    txt(ctx,'G(a,b,h)', ax.X(0)-8, ax.Y(Fh(av,bv,g0.m)-ref-hv*g0.m), {align:'right',c:COL.crit,keep:ax});
+    txt(ctx,`tangent slope h = ${hv.toFixed(3)}`, ax.l+10, ax.t+14, {c:'rgba(245,200,76,0.85)'});
   }
+
   A.maxs.forEach(p => diamond(ctx, ax.X(p.m), ax.Y(val(p.m)-ref), 5, COL.max));
   metas.forEach(p => { const X = ax.X(p.m), Y = ax.Y(val(p.m)-ref); dot(ctx,X,Y,5.2,COL.bg,COL.meta,2.2);
     txt(ctx, p.m.toFixed(3), X, Y+16, {align:'center',c:COL.meta,keep:ax}); });
   glob.forEach(p => { const X = ax.X(p.m), Y = ax.Y(val(p.m)-ref); dot(ctx,X,Y,5.2,COL.glob);
     txt(ctx, p.m.toFixed(3), X, Y+16, {align:'center',c:COL.glob,keep:ax}); });
+
   if (!helm){
     if (A.coex && glob.length > 1) line(ctx,ax,[[glob[0].m,0],[glob[glob.length-1].m,0]],{c:COL.glob,w:1.2,dash:[5,5],a:0.55});
-    if (A.maxs.length && A.mins.length > 1){
-      const mx = A.maxs[0], base = A.coex ? A.fmin : metas[0].f;
+    if (A.barPair && A.barrier > 1e-6){
+      const {mx, base, fromM} = A.barPair;
       const X = ax.X(mx.m), y1 = ax.Y(base-ref), y2 = ax.Y(mx.f-ref);
-      if (!A.coex) line(ctx,ax,[[metas[0].m,base-ref],[mx.m,base-ref]],{c:COL.meta,w:1,dash:[3,4],a:0.45});
+      if (!A.coex) line(ctx,ax,[[fromM,base-ref],[mx.m,base-ref]],{c:COL.meta,w:1,dash:[3,4],a:0.45});
       arrow(ctx,X,y1,X,y2+7,'rgba(240,168,90,0.85)',true,1.3);
-      txt(ctx,'ΔF', X+8, (y1+y2)/2, {c:COL.meta,keep:ax});
+      if (Math.abs(y1 - y2) < 26) txt(ctx,'ΔF', X, y2-11, {align:'center',c:COL.meta,keep:ax});
+      else txt(ctx,'ΔF', X+8, (y1+y2)/2, {c:COL.meta,keep:ax});
     }
   }
-  const sm = st.m, SX = ax.X(sm), SY = ax.Y(val(sm)-ref), bc = mColor(sm);
+  const sm = st.m, SX = ax.X(sm), SY = ax.Y(val(sm)-ref), bc = st.R === 'tricritical' ? COL.tri : mColor(sm);
   if (!helm){
     const r = 7.5, by = SY - r - 1, bg = ctx.createRadialGradient(SX-2.5,by-2.5,1,SX,by,r);
     bg.addColorStop(0,'#ffffff'); bg.addColorStop(1,bc);
@@ -570,7 +810,7 @@ function drawFE(){
   return easing;
 }
 
-/* ================= RESPONSE PLOTS ================= */
+/* ================= BOTTOM ROW PLOTS ================= */
 function drawTrail(ctx,ax,pts){
   if (pts.length < 2) return;
   ctx.save(); ctx.lineWidth = 1.8; ctx.lineCap = 'round';
@@ -583,157 +823,307 @@ function drawTrail(ctx,ax,pts){
 }
 function marker(ctx,ax,x,y,c){ dot(ctx,ax.X(x),ax.Y(y),4.8,c,'#ffffff',1.8); }
 function mGrad(ctx,ax,alpha=1){
-  const g = ctx.createLinearGradient(0,ax.Y(1),0,ax.Y(-1));
+  const g = ctx.createLinearGradient(0,ax.Y(MMAX),0,ax.Y(-MMAX));
   g.addColorStop(0,`rgba(242,131,107,${alpha})`); g.addColorStop(0.5,`rgba(217,220,255,${alpha})`); g.addColorStop(1,`rgba(90,169,240,${alpha})`);
   return g;
 }
 const SM = {l:36,r:12,t:6,b:34};
 function axisLines(ctx,ax,xs,ys){ xs.forEach(x => line(ctx,ax,[[x,ax.yr[0]],[x,ax.yr[1]]],{c:'rgba(150,160,190,0.16)',w:1})); ys.forEach(y => line(ctx,ax,[[ax.xr[0],y],[ax.xr[1],y]],{c:'rgba(150,160,190,0.16)',w:1})); }
 
+// Col 1: Isotherm m(h)
 function drawMH(){
-  const {ctx,w,h} = prep(cvMH), T = st.T;
-  $('mMH').innerHTML = `<var>T</var> = ${T.toFixed(3)} <var>T</var><sub>c</sub>`;
-  const ax = mkAx(w,h,[-HMAX,HMAX],[-1.1,1.1],SM);
+  const {ctx,w,h} = prep(cvMH), av = st.a, bv = st.b;
+  $('mMH').innerHTML = `<var>a</var> = ${av.toFixed(2)}, <var>b</var> = ${bv.toFixed(2)}`;
+  const ax = mkAx(w,h,[-HMAX,HMAX],[-MMAX,MMAX],SM);
   drawFrame(ctx,ax,{xlabel:'h',ylabel:'m',ylOff:27});
   clip(ctx,ax); axisLines(ctx,ax,[0],[0]);
-  const runs = []; let run = null; const N = 1400;
+
+  const a1 = a1st(bv), aw = aWing(bv), wi = (bv < 0 && av > a1 && av < aw) ? wingInfo(av,bv) : null;
+  const M0 = av <= a1 ? m0Outer(av,bv) : 0;
+  const runs = []; let run = null; const N = 1500;
   for (let i=0;i<=N;i++){
-    const m = -0.99995 + 1.9999*i/N, hv = T*Math.atanh(m) - m, fpp = -1 + T/(1-m*m);
-    const cls = fpp < 0 ? 'uns' : (T >= 1 || m*hv >= 0) ? 'glob' : 'meta';
+    const m = -MMAX + 2*MMAX*i/N, hv = hEOS(av,bv,m), fpp = d2f(av,bv,m);
+    let cls;
+    if (fpp < 0) cls = 'uns';
+    else if (av < a1 - 1e-9 || (Math.abs(av - a1) <= 1e-9 && bv >= 0)){
+      cls = (Math.abs(m) >= M0 - 1e-6 && m*hv >= -1e-9) ? 'glob' : 'meta';
+    } else if (bv < 0 && Math.abs(av - a1) <= 1e-9){
+      cls = ((Math.abs(m) >= M0 - 1e-6 && m*hv >= -1e-9) || Math.abs(m) < 1e-6) ? 'glob' : 'meta';
+    } else if (wi){
+      const am = Math.abs(m), sameSign = m*hv >= -1e-9;
+      cls = (am <= wi.m1 + 1e-6 && Math.abs(hv) <= wi.h + 1e-6) || (am >= wi.m2 - 1e-6 && sameSign) ? 'glob' : 'meta';
+    } else cls = 'glob';
     if (!run || run.cls !== cls){ const r = {cls, pts:[]}; if (run) r.pts.push(run.pts[run.pts.length-1]); run = r; runs.push(r); }
     run.pts.push([hv,m]);
   }
   const gS = mGrad(ctx,ax,1), gM = mGrad(ctx,ax,0.48);
   runs.forEach(r => line(ctx,ax,r.pts, r.cls === 'uns' ? {c:COL.uns,w:1.3,dash:[1.5,4]} : r.cls === 'meta' ? {c:gM,w:1.8,dash:[6,4]} : {c:gS,w:2.3}));
-  if (T < 1){
-    const M = m0(T), HS = hs(T), ms = Math.sqrt(1-T), mu = mEq(T,HS);
-    if (st.mode === 'eq'){
-      const onLine = st.h === 0;
-      arrow(ctx,ax.X(0),ax.Y(-M),ax.X(0),ax.Y(M), onLine ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.38)',true,1.3);
-      if (onLine) txt(ctx,`Δm = ${(2*M).toFixed(3)}`, ax.X(0)+8, ax.Y(0.18), {c:COL.text,keep:ax});
-    } else {
-      arrow(ctx,ax.X(HS),ax.Y(-ms),ax.X(HS),ax.Y(mu),COL.meta,false,1.3);
-      arrow(ctx,ax.X(-HS),ax.Y(ms),ax.X(-HS),ax.Y(-mu),COL.meta,false,1.3);
-    }
+
+  if (av < a1 && M0 > 1e-4 && st.mode === 'eq'){
+    const onLine = Math.abs(st.h) < 1e-6;
+    arrow(ctx,ax.X(0),ax.Y(-M0),ax.X(0),ax.Y(M0), onLine ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.36)',true,1.3);
+    if (onLine) txt(ctx,`Δm = ${(2*M0).toFixed(2)}`, ax.X(0)+8, ax.Y(0.22), {c:COL.text,keep:ax});
+  } else if (wi && wi.h <= HMAX && st.mode === 'eq'){
+    const onW = Math.abs(Math.abs(st.h) - wi.h) < 2e-3;
+    const col = onW ? 'rgba(255,255,255,0.9)' : 'rgba(255,255,255,0.40)';
+    arrow(ctx,ax.X(wi.h),ax.Y(wi.m1),ax.X(wi.h),ax.Y(wi.m2),col,true,1.3);
+    arrow(ctx,ax.X(-wi.h),ax.Y(-wi.m1),ax.X(-wi.h),ax.Y(-wi.m2),col,true,1.3);
   }
-  drawTrail(ctx,ax,st.trail.map(p => Math.abs(p[0]-T) < 0.003 ? [p[1],p[2]] : null));
-  marker(ctx,ax,st.h,st.m,mColor(st.m));
-  ctx.restore();
-}
-function drawMT(){
-  const {ctx,w,h} = prep(cvMT), H = st.h;
-  $('mMT').innerHTML = `<var>h</var> = ${H.toFixed(4)}`;
-  const ax = mkAx(w,h,[0,TMAX],[-1.1,1.1],SM);
-  drawFrame(ctx,ax,{xlabel:'T / T_{c}',ylabel:'m',ylOff:27});
-  clip(ctx,ax); axisLines(ctx,ax,[],[0]);
-  line(ctx,ax,[[1,-1.1],[1,1.1]],{c:'rgba(245,200,76,0.32)',w:1,dash:[3,4]});
-  const N = 420;
-  if (H === 0){
-    const up = [], dn = [];
-    for (let i=0;i<=N;i++){ const T = TMIN + (1-TMIN)*i/N, M = m0(T); up.push([T,M]); dn.push([T,-M]); }
-    up.push([1,0]); dn.push([1,0]);
-    line(ctx,ax,up,{c:COL.up,w:2.3}); line(ctx,ax,dn,{c:COL.down,w:2.3});
-    line(ctx,ax,[[TMIN,0],[1,0]],{c:COL.uns,w:1.3,dash:[1.5,4]});
-    line(ctx,ax,[[1,0],[TMAX,0]],{c:COL.neutral,w:2.3});
-  } else {
-    const g = [], ms = [], us = [];
-    for (let i=0;i<=N;i++){
-      const T = TMIN + (TMAX-TMIN)*i/N; g.push([T, mEq(T,H)]);
-      if (T < 1 && hs(T) > Math.abs(H)){
-        const sp = stationary(T,H);
-        const mm = sp.find(p => p.type === 'min' && Math.sign(p.m) !== Math.sign(H)), mx = sp.find(p => p.type === 'max');
-        if (mm) ms.push([T,mm.m]); if (mx) us.push([T,mx.m]);
-      }
-    }
-    line(ctx,ax,us,{c:COL.uns,w:1.3,dash:[1.5,4]});
-    line(ctx,ax,ms,{c:H>0?COL.down:COL.up,w:1.8,dash:[6,4],a:0.48});
-    line(ctx,ax,g,{c:H>0?COL.up:COL.down,w:2.3});
-  }
-  drawTrail(ctx,ax,st.trail.map(p => Math.abs(p[1]-H) < 0.002 ? [p[0],p[2]] : null));
-  marker(ctx,ax,st.T,st.m,mColor(st.m));
-  ctx.restore();
-}
-function drawP3(){
-  const {ctx,w,h} = prep(cvP3), H = st.h, isC = st.p3 === 'C', key = isC ? 'C' : 'chi';
-  $('tP3').innerHTML = isC ? `Specific heat <span>· <var>C</var>(<var>T</var>)</span>` : `Susceptibility <span>· χ(<var>T</var>)</span>`;
-  const yr = isC ? [0,2] : [0,10];
-  const ax = mkAx(w,h,[0,TMAX],yr,SM);
-  drawFrame(ctx,ax,{xlabel:'T / T_{c}', ylabel: isC ? 'C' : 'χ', ylOff:27});
-  clip(ctx,ax);
-  line(ctx,ax,[[1,yr[0]],[1,yr[1]]],{c:'rgba(245,200,76,0.32)',w:1,dash:[3,4]});
-  const N = 500;
-  if (H === 0){
-    const below = [], above = [];
-    for (let i=0;i<=N;i++){ const T = TMIN + (0.9995-TMIN)*i/N; below.push([T, resp(T,0,m0(T))[key]]); }
-    for (let i=0;i<=N;i++){ const T = 1.0005 + (TMAX-1.0005)*i/N; above.push([T, isC ? 0 : 1/(T-1)]); }
-    line(ctx,ax,below,{c:COL.glob,w:2.3}); line(ctx,ax,above,{c:COL.glob,w:2.3});
-    if (isC){ line(ctx,ax,[[1,0],[1,1.5]],{c:'rgba(255,255,255,0.55)',w:1.2,dash:[2,3]}); txt(ctx,'ΔC = 3/2', ax.X(1)+8, ax.Y(1.5), {c:COL.crit,keep:ax}); }
-    else txt(ctx,'χ → ∞', ax.X(1)+8, ax.Y(8.9), {c:COL.crit,keep:ax});
-  } else {
-    const g = [];
-    for (let i=0;i<=N;i++){ const T = TMIN + (TMAX-TMIN)*i/N; g.push([T, resp(T,H,mEq(T,H))[key]]); }
-    line(ctx,ax,g,{c:COL.glob,w:2.3});
-  }
-  const v = resp(st.T,H,st.m)[key];
-  if (isFinite(v) && v <= yr[1]) marker(ctx,ax,st.T,v,mColor(st.m));
-  else arrow(ctx,ax.X(st.T),ax.t+26,ax.X(st.T),ax.t+4,isFinite(v)?'#ffffff':COL.crit);
+  drawTrail(ctx,ax,st.trail.map(p => (Math.abs(p[0]-av) < 0.004 && Math.abs(p[1]-bv) < 0.008) ? [p[2],p[3]] : null));
+  marker(ctx,ax,st.h,st.m, st.R==='tricritical'?COL.tri:mColor(st.m));
   ctx.restore();
 }
 
-/* ================= INFO ================= */
+// Col 2: Thermal slice m(a) at fixed (b, h)
+function drawMT(){
+  const {ctx,w,h} = prep(cvMT), bv = st.b, hv = st.h;
+  $('mMT').innerHTML = `<var>b</var> = ${bv.toFixed(2)}, <var>h</var> = ${hv.toFixed(3)}`;
+  const ax = mkAx(w,h,[AMIN,AMAX],[-MMAX,MMAX],SM);
+  drawFrame(ctx,ax,{xlabel:'a',ylabel:'m',ylOff:27});
+  clip(ctx,ax); axisLines(ctx,ax,[0],[0]);
+  const atr = bv < 0 ? a1st(bv) : 0;
+  if (Math.abs(hv) < 1e-6){
+    line(ctx,ax,[[atr,-MMAX],[atr,MMAX]],{c: bv < 0 ? 'rgba(255,255,255,0.28)' : (Math.abs(bv)<1e-5 ? 'rgba(62,231,255,0.35)' : 'rgba(245,200,76,0.32)'),w:1,dash:[3,4]});
+  }
+
+  const N = 300;
+  if (Math.abs(hv) < 1e-6){
+    const a1 = a1st(bv), asp = aSpin0(bv);
+    if (bv >= 0){
+      const upG = [], dnG = [];
+      for (let i=0;i<=N;i++){ const av = AMIN + (0 - AMIN)*i/N, M = m0Outer(av,bv); upG.push([av,M]); dnG.push([av,-M]); }
+      upG.push([0,0]); dnG.push([0,0]);
+      line(ctx,ax,upG,{c:COL.up,w:2.3}); line(ctx,ax,dnG,{c:COL.down,w:2.3});
+      line(ctx,ax,[[AMIN,0],[0,0]],{c:COL.uns,w:1.3,dash:[1.5,4]});
+      line(ctx,ax,[[0,0],[AMAX,0]],{c:COL.neutral,w:2.3});
+    } else {
+      const upG = [], dnG = [], upM = [], dnM = [], upU = [], dnU = [];
+      const aLim = Math.min(AMAX, asp);
+      for (let i=0;i<=N;i++){
+        const av = AMIN + (aLim - AMIN)*i/N;
+        const disc = Math.max(0, bv*bv - 4*av*C6);
+        const mp = Math.sqrt(Math.max(0, (-bv + Math.sqrt(disc))/(2*C6)));
+        if (av <= a1){ upG.push([av,mp]); dnG.push([av,-mp]); }
+        else { upM.push([av,mp]); dnM.push([av,-mp]); }
+        if (av >= 0){
+          const mm = Math.sqrt(Math.max(0, (-bv - Math.sqrt(disc))/(2*C6)));
+          upU.push([av,mm]); dnU.push([av,-mm]);
+        }
+      }
+      line(ctx,ax,[[AMIN,0],[0,0]],{c:COL.uns,w:1.3,dash:[1.5,4]});
+      line(ctx,ax,[[0,0],[Math.min(AMAX,a1),0]],{c:COL.neutral,w:1.8,dash:[6,4],a:0.55});
+      if (a1 < AMAX) line(ctx,ax,[[a1,0],[AMAX,0]],{c:COL.neutral,w:2.3});
+      line(ctx,ax,upU,{c:COL.uns,w:1.3,dash:[1.5,4]}); line(ctx,ax,dnU,{c:COL.uns,w:1.3,dash:[1.5,4]});
+      line(ctx,ax,upM,{c:COL.up,w:1.8,dash:[6,4],a:0.5}); line(ctx,ax,dnM,{c:COL.down,w:1.8,dash:[6,4],a:0.5});
+      line(ctx,ax,upG,{c:COL.up,w:2.3}); line(ctx,ax,dnG,{c:COL.down,w:2.3});
+      if (a1 <= AMAX){
+        const dm = Math.pow(3*a1/C6, 0.25);
+        arrow(ctx,ax.X(a1),ax.Y(0),ax.X(a1),ax.Y(dm),'rgba(255,255,255,0.75)',true,1.25);
+        txt(ctx,`Δm = ${dm.toFixed(2)}`, ax.X(a1)+6, ax.Y(0.5*dm), {c:COL.text,keep:ax});
+      }
+    }
+  } else {
+    const gS = mGrad(ctx,ax,1), gM = mGrad(ctx,ax,0.48);
+    let prev = [];
+    for (let i=0;i<=220;i++){
+      const av = AMIN + (AMAX-AMIN)*i/220, A = analyze(av,bv,hv);
+      const cur = A.sp.map(p => ({m:p.m, cls: p.type==='max' ? 'uns' : (A.glob.includes(p) ? 'glob' : 'meta')}));
+      if (prev.length === cur.length){
+        for (let k=0;k<cur.length;k++){
+          if (Math.abs(prev[k].m - cur[k].m) > 0.25) continue;
+          const c = cur[k].cls;
+          line(ctx,ax,[[prev[k].a, prev[k].m],[av, cur[k].m]],
+               c==='uns'?{c:COL.uns,w:1.3,dash:[1.5,4]}:c==='meta'?{c:gM,w:1.8,dash:[6,4]}:{c:gS,w:2.3});
+        }
+      }
+      prev = cur.map(x => ({...x, a:av}));
+    }
+  }
+  drawTrail(ctx,ax,st.trail.map(p => (Math.abs(p[1]-bv) < 0.008 && Math.abs(p[2]-hv) < 0.003) ? [p[0],p[3]] : null));
+  marker(ctx,ax,st.a,st.m, st.R==='tricritical'?COL.tri:mColor(st.m));
+  ctx.restore();
+}
+
+// Col 3: Field phase diagram m(a, h) at current b (swapped from main panel)
+function drawP3(){
+  const B = st.b;
+  ensureHeatAH(B);
+  $('mAH').innerHTML = `drag · <var>b</var> = ${B.toFixed(2)}`;
+  const {ctx,w,h} = prep(cvP3);
+  const ax = mkAx(w,h,[AMIN,AMAX],[-HMAX,HMAX],SM); st.ahAx = ax;
+  ctx.save(); rr(ctx,ax.l,ax.t,ax.pw,ax.ph,8); ctx.clip();
+  ctx.imageSmoothingEnabled = true; ctx.drawImage(heatAH,ax.l,ax.t,ax.pw,ax.ph); ctx.restore();
+  drawFrame(ctx,ax,{xlabel:'a', ylabel:'h', noBg:true, ylOff:27});
+  clip(ctx,ax);
+
+  const aSpinMax = B < 0 ? Math.min(AMAX, aWing(B)) : 0;
+  const spOuterPos = [], spOuterNeg = [], spInnerPos = [], spInnerNeg = [];
+  for (let i = 0; i <= 160; i++){
+    const av = AMIN + (aSpinMax - AMIN)*i/160;
+    const disc = Math.max(0, 9*B*B - 20*av*C6);
+    const uPlus = (-3*B + Math.sqrt(disc))/(10*C6);
+    if (uPlus >= 0){
+      const m = Math.sqrt(uPlus), hs = hEOS(av, B, m);
+      spOuterPos.push([av, hs]); spOuterNeg.push([av, -hs]);
+    }
+  }
+  if (B < 0){
+    for (let i = 0; i <= 100; i++){
+      const av = aSpinMax*i/100;
+      const disc = Math.max(0, 9*B*B - 20*av*C6);
+      const uMinus = (-3*B - Math.sqrt(disc))/(10*C6);
+      if (uMinus >= 0){
+        const m = Math.sqrt(uMinus), hs = hEOS(av, B, m);
+        spInnerPos.push([av, hs]); spInnerNeg.push([av, -hs]);
+      }
+    }
+  }
+  if (spOuterPos.length > 1){
+    line(ctx,ax,spOuterPos,{c:COL.spin,w:1.15,dash:[4,4],a:0.75});
+    line(ctx,ax,spOuterNeg,{c:COL.spin,w:1.15,dash:[4,4],a:0.75});
+  }
+  if (spInnerPos.length > 1){
+    line(ctx,ax,spInnerPos,{c:COL.spin,w:1.0,dash:[2.5,3.5],a:0.58});
+    line(ctx,ax,spInnerNeg,{c:COL.spin,w:1.0,dash:[2.5,3.5],a:0.58});
+  }
+
+  const a1 = a1st(B), aw = aWing(B);
+  line(ctx,ax,[[Math.min(AMAX, a1), 0],[AMAX,0]],{c:'rgba(231,233,240,0.28)',w:1,dash:[2,4]});
+  line(ctx,ax,[[AMIN,0],[Math.min(AMAX, a1),0]],{c:'#ffffff',w:2.3,glow:'rgba(255,255,255,0.5)'});
+
+  if (B < 0){
+    const wUp = [], wDn = [];
+    for (let i = 0; i <= 100; i++){
+      const av = a1 + (aw - a1)*i/100;
+      if (av > AMAX + 0.05) break;
+      const wi = wingInfo(av, B);
+      if (wi){ wUp.push([av, wi.h]); wDn.push([av, -wi.h]); }
+    }
+    line(ctx,ax,wUp,{c:'#ffffff',w:2.0,glow:'rgba(255,255,255,0.45)'});
+    line(ctx,ax,wDn,{c:'#ffffff',w:2.0,glow:'rgba(255,255,255,0.45)'});
+    if (a1 <= AMAX) dot(ctx, ax.X(a1), ax.Y(0), 3.6, '#ffffff', '#0d1017', 1.2);
+    if (B < -0.25 && aw <= AMAX && hWing(B) < HMAX - 0.05){
+      txt(ctx,'wings', ax.X(Math.min(0.90, aw + 0.04)), ax.Y(Math.min(0.41, hWing(B) + 0.05)), {c:'rgba(255,255,255,0.72)',font:'10px '+FONT,keep:ax});
+    }
+  }
+
+  if (st.anim){
+    const pts = []; for (let i=0;i<=240;i++){ const p = st.anim.P.path(i/240); pts.push([p.a,p.h]); }
+    line(ctx,ax,pts,{c:'rgba(255,255,255,0.45)',w:1.2,dash:[2,4]});
+  }
+
+  if (Math.abs(B) < 1e-5){
+    ctx.save(); ctx.shadowColor = COL.tri; ctx.shadowBlur = 10; dot(ctx,ax.X(0),ax.Y(0),4.8,COL.tri,'#ffffff',1.3); ctx.restore();
+  } else if (B > 0){
+    ctx.save(); ctx.shadowColor = COL.crit; ctx.shadowBlur = 8; dot(ctx,ax.X(0),ax.Y(0),4.4,COL.crit); ctx.restore();
+  } else {
+    const hw = hWing(B);
+    if (aw <= AMAX && hw <= HMAX){
+      [hw, -hw].forEach(hh => {
+        ctx.save(); ctx.shadowColor = COL.crit; ctx.shadowBlur = 8; dot(ctx,ax.X(aw),ax.Y(hh),4.0,COL.crit); ctx.restore();
+      });
+    }
+  }
+
+  marker(ctx, ax, st.a, st.h, st.R==='tricritical' ? COL.tri : regionColor(st.R, st.h));
+  ctx.restore();
+}
+
+/* ================= INFO CARD ================= */
 function renderInfo(){
-  const A = st.A, T = st.T, h = st.h, R = st.R, M0 = m0(T), HS = hs(T);
-  const f3 = v => v.toFixed(3), f4 = v => v.toFixed(4);
-  const glob = A.mins.filter(p => p.global), metas = A.mins.filter(p => !p.global);
-  const trapped = !A.mins.find(p => Math.abs(p.m - st.m) < 1e-9 && p.global);
+  const A = st.A, av = st.a, bv = st.b, hv = st.h, R = st.R;
+  const f3 = v => v.toFixed(3);
+  const glob = A.glob, metas = A.metas, M0 = m0Outer(av,bv);
+  const trapped = !A.mins.find(p => Math.abs(p.m - st.m) < 1e-6 && p.global);
   const SMOOTH = [['Free energy G','analytic',''],['1st deriv · m = −∂G/∂h','smooth',''],['2nd deriv · χ, C','finite','']];
   let badge, bc, title, short, more, ehr = SMOOTH;
+
   switch (R){
-    case 'coex':
-      badge = 'First order'; bc = COL.up; title = 'Coexistence line (h = 0, T < Tc)';
-      short = `Two degenerate minima at <var>m</var> = ±${f3(M0)}. Crossing <var>h</var> = 0 makes <var>m</var> jump discontinuously by ${f3(2*M0)}.`;
-      more = `A barrier Δ<var>F</var> = ${fmtE(A.barrier)} <var>k</var><sub>B</sub><var>T</var><sub>c</sub> separates the two phases. Reversing <var>h</var> switches which well is deeper, producing a discontinuity in <var>m</var> = −∂<var>G</var>/∂<var>h</var> (a first-order transition) and permitting supercooling/hysteresis. In the Helmholtz view, the flat convex-hull segment represents two-phase coexistence.`;
-      ehr = [['Free energy G','continuous (kink)',''],['1st deriv · m = −∂G/∂h',`jumps (Δm = ${f3(2*M0)})`,'hot'],['2nd deriv · χ, C','finite in each phase','']];
+    case 'tricritical':
+      badge = 'Tricritical point'; bc = COL.tri; title = 'Tricritical point (a = 0, b = 0, h = 0)';
+      short = `Both <var>m</var>² and <var>m</var>⁴ coefficients vanish, leaving an ultra-flat sextic well <var>f</var>(<var>m</var>) = ⅙<var>cm</var>⁶ where 2nd-order and 1st-order lines meet.`;
+      more = `At (<var>a</var>=0, <var>b</var>=0, <var>h</var>=0), three critical lines intersect in (<var>a</var>, <var>b</var>, <var>h</var>) space: the zero-field 2nd-order line (<var>b</var> &gt; 0) and the two symmetric wing critical lines (<var>b</var> &lt; 0). Mean-field tricritical exponents shift from ordinary Ising values to β = ¼ (<var>m</var>₀ ∝ (−<var>a</var>)<sup>¼</sup>), δ = 5 (<var>m</var> ∝ <var>h</var><sup>1/5</sup>), γ = 1, and α = ½ (<var>C</var> ∝ |<var>a</var>|<sup>−½</sup> diverges!).`;
+      ehr = [['Free energy G','continuous',''],['1st deriv · m = −∂G/∂h','continuous (β = 1/4)',''],['2nd deriv · χ, C','χ → ∞,  C ∝ |a|<sup>−½</sup> → ∞','hot3']];
       break;
     case 'critical':
-      badge = 'Second order'; bc = COL.crit; title = 'Critical point (T = Tc, h = 0)';
-      short = `Both wells coalesce into a single flat quartic minimum (<var>f</var> ≈ <var>m</var>⁴/12): <var>m</var> is continuous, while χ diverges and <var>C</var> jumps.`;
-      more = `Because <var>f</var>''(0) = 0, the barrier vanishes and <var>m</var>₀ grows continuously below <var>T</var><sub>c</sub> as ±√3·(1 − <var>T</var>/<var>T</var><sub>c</sub>)<sup>½</sup> (β = ½) with no latent heat. Instead, the second derivatives of <var>G</var> become non-analytic: χ ∝ |<var>T</var> − <var>T</var><sub>c</sub>|<sup>−1</sup> and Δ<var>C</var> = 3/2 <var>k</var><sub>B</sub>.`;
-      ehr = [['Free energy G','continuous',''],['1st deriv · m = −∂G/∂h','continuous (m = 0)',''],['2nd deriv · χ, C','χ → ∞,  ΔC = 3/2','hot2']];
+      badge = 'Second order'; bc = COL.crit; title = 'Second-order transition line (a = 0, b > 0, h = 0)';
+      short = `Quadratic term vanishes while <var>b</var> &gt; 0 stabilizes a flat quartic minimum (<var>f</var> ≈ ¼<var>bm</var>⁴): <var>m</var> is continuous, χ diverges, and <var>C</var> jumps.`;
+      more = `For any <var>b</var> &gt; 0, cooling across <var>a</var> = 0 splits the single well continuously into ±<var>m</var>₀ ≈ ±(−<var>a</var>/<var>b</var>)<sup>½</sup> (β = ½) with no barrier and no latent heat. The specific heat jumps by Δ<var>C</var> = 1/(2<var>b</var>), which grows and diverges as <var>b</var> → 0⁺ toward the tricritical point.`;
+      ehr = [['Free energy G','continuous',''],['1st deriv · m = −∂G/∂h','continuous (β = 1/2)',''],['2nd deriv · χ, C',`χ → ∞,  ΔC = ${(1/(2*bv)).toFixed(2)}`,'hot2']];
       break;
+    case 'triple': {
+      const dm = Math.pow(Math.max(0, 3*av/C6), 0.25);
+      badge = 'First order · 3-phase'; bc = COL.up; title = 'First-order transition line · <var>b</var> = −4(<var>ca</var>/3)<sup>½</sup>';
+      short = `Three degenerate minima coexist at <var>m</var> = 0 and <var>m</var> = ±Δ<var>m</var> = ±(3<var>a</var>/<var>c</var>)<sup>¼</sup> = ±${f3(dm)}, separated by barriers Δ<var>F</var> = ${fmtE(A.barrier)}.`;
+      more = `Because <var>b</var> &lt; 0 favors nonzero magnetization before <var>a</var> turns negative, two outer wells form and drop below <var>F</var>(0) = 0 at <var>a</var><sub>1st</sub> = 3<var>b</var>²/(16<var>c</var>). Crossing this curve thermally jumps |<var>m</var>| discontinuously by Δ<var>m</var> = ${f3(dm)}; in (<var>a</var>, <var>h</var>) this point is also a triple point where the two tricritical wings branch out.`;
+      ehr = [['Free energy G','continuous (kink)',''],['1st deriv · m, S',`jumps (Δm = ${f3(dm)})`,'hot'],['2nd deriv · χ, C','finite in all 3 wells','']];
+      break; }
+    case 'wingCoex': {
+      const g1 = glob[0], g2 = glob[glob.length-1];
+      badge = 'First order · wing'; bc = COL.up; title = 'Tricritical wing coexistence (b < 0, h = ±h_coex)';
+      short = `Field <var>h</var> balances the low-|<var>m</var>| well (${f3(g1.m)}) and high-|<var>m</var>| well (${f3(g2.m)}), producing a metamagnetic jump Δ<var>m</var> = ${f3(Math.abs(g2.m - g1.m))}.`;
+      more = `For <var>b</var> &lt; 0 and <var>a</var><sub>1st</sub> &lt; <var>a</var> &lt; <var>a</var><sub>w</sub>, the zero-field paramagnet (<var>m</var> = 0) sits lower than ±<var>m</var>₊, but applying |<var>h</var>| = <var>h</var><sub>coex</sub>(<var>a</var>) tilts the outer well down to equal depth—forming the two symmetric first-order wings of a tricritical point.`;
+      ehr = [['Free energy G','continuous (kink)',''],['1st deriv · m = −∂G/∂h',`jumps (Δm = ${f3(Math.abs(g2.m-g1.m))})`,'hot'],['2nd deriv · χ, C','finite in both wells','']];
+      break; }
+    case 'wingCrit':
+      badge = 'Second order · wing'; bc = COL.crit; title = 'Wing critical endpoint (a = 9b²/20c, h = ±h_w)';
+      short = `The paramagnetic and ferromagnetic wells coalesce at <var>m</var> = ${f3(glob[0].m)} (<var>f</var>'' = <var>f</var>''' = 0), terminating the first-order wing.`;
+      more = `Beyond <var>a</var><sub>w</sub> = 9<var>b</var>²/(20<var>c</var>) = ${f3(aWing(bv))}, the metamagnetic jump smooths out into a supercritical crossover—just like the liquid–gas critical point at the end of a vapor-pressure curve.`;
+      ehr = [['Free energy G','continuous',''],['1st deriv · m = −∂G/∂h',`continuous (m = ${f3(glob[0].m)})`,''],['2nd deriv · χ, C','χ = ∂m/∂h → ∞','hot2']];
+      break;
+    case 'coex':
+      badge = 'First order'; bc = COL.up; title = 'Ordered double-well regime (h = 0)';
+      short = `Two degenerate minima at <var>m</var> = ±${f3(M0)}${A.mins.length===3 ? ' (plus a metastable <var>m</var> = 0 well)' : ''}. Crossing <var>h</var> = 0 jumps <var>m</var> by ${f3(2*M0)}.`;
+      more = `A barrier Δ<var>F</var> = ${fmtE(A.barrier)} separates the ±<var>m</var>₀ wells.${A.mins.length===3 ? ' Because 0 &lt; <var>a</var> &lt; <var>a</var><sub>1st</sub> with <var>b</var> &lt; 0, <var>m</var> = 0 is also locally stable as a third, higher-energy paramagnetic minimum.' : (bv > 0 && av < 0 ? ` In the <var>a</var> &lt; 0, <var>b</var> &gt; 0 quadrant, <var>b</var> ≈ (<var>c</var>|<var>a</var>|)<sup>½</sup> = ${f3(Math.sqrt(C6*Math.abs(av)))} separates quartic (β = ½) from sextic/tricritical (β = ¼) scaling.` : '')}`;
+      ehr = [['Free energy G','continuous (kink at h=0)',''],['1st deriv · m = −∂G/∂h',`jumps by ${f3(2*M0)} across h=0`,'hot'],['2nd deriv · χ, C','finite in each phase','']];
+      break;
+    case 'meta3': {
+      const g = glob[0];
+      badge = '3-well metastable'; bc = COL.meta; title = 'Three-minimum Landau landscape (b < 0)';
+      short = `Three local minima: global minimum at <var>m</var> = ${f3(g.m)} and two metastable wells (${metas.map(p=>f3(p.m)).join(', ')}) behind barrier Δ<var>F</var> = ${fmtE(A.barrier)}.`;
+      more = `When <var>b</var> &lt; 0 and <var>a</var><sub>1st</sub> &lt; <var>a</var> &lt; <var>b</var>²/(4<var>c</var>), <var>f</var>''(0) = <var>a</var> &gt; 0 keeps <var>m</var> ≈ 0 as the global minimum while negative <var>b</var> + positive <var>c</var> carve two raised metastable ferromagnetic wells.`;
+      if (trapped) short += ` <span style="color:var(--meta)">Currently trapped in a metastable minimum.</span>`;
+      break; }
     case 'meta': {
       const g = glob[0], mm = metas[0];
-      badge = 'Metastable'; bc = COL.meta; title = 'Ordered regime · between spinodals';
+      badge = 'Metastable'; bc = COL.meta; title = 'Ordered regime · inside spinodal';
       short = `Global minimum at <var>m</var> = ${f3(g.m)} plus a metastable well at <var>m</var> = ${mm ? f3(mm.m) : '—'} behind barrier Δ<var>F</var> = ${fmtE(A.barrier)}.`;
-      more = `Equilibrium favors the deeper well, but a system prepared in the opposite phase remains locally stable until |<var>h</var>| reaches the spinodal field <var>h</var><sub>s</sub> = ${f4(HS)}, where the metastable well annihilates with the barrier top.${st.mode==='track' ? '' : ' Switch <i>State</i> to <i>Local minimum</i> to trace hysteresis.'}`;
+      more = `A state prepared in the higher well remains locally trapped until reaching the spinodal (<var>f</var>'' = 0), where the metastable minimum annihilates with the barrier top and triggers a hysteretic jump.`;
       if (trapped) short += ` <span style="color:var(--meta)">Currently trapped in the metastable minimum.</span>`;
       break; }
-    case 'ordered':
-      badge = 'Ordered'; bc = h > 0 ? COL.up : COL.down; title = 'Ordered regime · beyond spinodal';
-      short = `Strong field (|<var>h</var>| &gt; <var>h</var><sub>s</sub>) leaves a single minimum at <var>m</var> = ${f3(glob[0].m)} with no metastable state.`;
-      more = `Because |<var>h</var>| exceeds <var>h</var><sub>s</sub>(<var>T</var>) = ${f4(HS)}, the opposing well has vanished completely. A first-order transition occurs only across <var>h</var> = 0.`;
-      break;
-    case 'para':
-      badge = 'No transition'; bc = COL.neutral; title = 'Supercritical regime (T > Tc)';
-      short = `<var>f</var>(<var>m</var>) is strictly convex with one minimum at <var>m</var> = ${f3(glob[0].m)}; all properties vary analytically.`;
-      more = `Thermal entropy dominates above <var>T</var><sub>c</sub>, preventing multiple wells. You can connect <var>m</var> &lt; 0 and <var>m</var> &gt; 0 smoothly by looping around (<var>T</var><sub>c</sub>, 0), analogous to passing between gas and liquid above a fluid's critical point.`;
-      break;
-    case 'paraZero':
-      badge = 'Disordered'; bc = COL.neutral; title = 'Paramagnet (h = 0, T > Tc)';
-      short = `Symmetric single well at <var>m</var> = 0 that softens as <var>T</var> → <var>T</var><sub>c</sub>⁺ (χ = ${f3(1/(T-1))}).`;
-      more = `Curvature <var>f</var>''(0) = <var>T</var>/<var>T</var><sub>c</sub> − 1 = ${f3(T-1)} approaches zero at <var>T</var><sub>c</sub>, causing susceptibility χ = 1/(<var>T</var>/<var>T</var><sub>c</sub> − 1) to diverge at the continuous transition.`;
+    case 'triIso':
+      badge = 'Tricritical isotherm'; bc = COL.tri; title = 'Tricritical isotherm (a = 0, b = 0, h ≠ 0)';
+      short = `Pure sextic response <var>f</var>(<var>m</var>) = ⅙<var>cm</var>⁶ − <var>hm</var> gives a single minimum at <var>m</var> = ${f3(glob[0].m)} = (<var>h</var>/<var>c</var>)<sup>1/5</sup> (δ = 5).`;
+      more = `Compare δ = 5 at the tricritical point (<var>b</var> = 0) with δ = 3 along an ordinary critical isotherm (<var>b</var> &gt; 0).`;
       break;
     case 'critIso':
-      badge = 'Critical isotherm'; bc = COL.crit; title = 'Critical isotherm (T = Tc, h ≠ 0)';
-      short = `Quadratic curvature vanishes, leaving a tilted quartic well at <var>m</var> = ${f3(glob[0].m)} ≈ (3<var>h</var>)<sup>1/3</sup>.`;
-      more = `Along <var>T</var> = <var>T</var><sub>c</sub>, <var>f</var>(<var>m</var>) ≈ <var>m</var>⁴/12 − <var>hm</var> gives the critical power law <var>m</var> ∝ <var>h</var><sup>1/δ</sup> (δ = 3), smooth everywhere except <var>h</var> = 0.`;
+      badge = 'Critical slice'; bc = COL.crit; title = 'a = 0, h ≠ 0';
+      short = `Single tilted anharmonic well at <var>m</var> = ${f3(glob[0].m)} (for small <var>h</var> and <var>b</var> &gt; 0, <var>m</var> ≈ (<var>h</var>/<var>b</var>)<sup>1/3</sup>, δ = 3).`;
+      more = `Non-zero field <var>h</var> explicitly breaks the <var>m</var> ↔ −<var>m</var> symmetry, removing the <var>a</var> = 0 singularity.`;
       break;
+    case 'ordered':
+      badge = 'Ordered'; bc = hv >= 0 ? COL.up : COL.down; title = 'Single-well ordered regime (h ≠ 0)';
+      short = `Strong field beyond the spinodal leaves one minimum at <var>m</var> = ${f3(glob[0].m)} with no competing metastable state.`;
+      more = `Because |<var>h</var>| exceeds the spinodal field, the opposing well has vanished completely.`;
+      break;
+    case 'paraZero':
+      badge = 'Disordered'; bc = COL.neutral; title = 'Paramagnet (h = 0, single well)';
+      short = `Single minimum at <var>m</var> = 0 with curvature <var>f</var>''(0) = <var>a</var> = ${f3(av)} and susceptibility χ = 1/<var>a</var> = ${f3(1/av)}.`;
+      more = bv < 0
+        ? `Because <var>a</var> &gt; <var>b</var>²/(4<var>c</var>) = ${f3(aSpin0(bv))}, even the metastable outer wells have vanished, leaving a single paramagnetic minimum.`
+        : `For <var>b</var> ≥ 0 and <var>a</var> &gt; 0, <var>F</var>(<var>m</var>) is strictly convex everywhere; χ = 1/<var>a</var> diverges as <var>a</var> → 0⁺.`;
+      break;
+    default:
+      badge = 'No transition'; bc = COL.neutral; title = 'Single-well paramagnetic / supercritical regime';
+      short = `Single global minimum at <var>m</var> = ${f3(glob[0].m)}; all derivatives of <var>G</var>(<var>a</var>, <var>b</var>, <var>h</var>) are smooth and finite.`;
+      more = `Looping around the critical or wing-critical endpoints connects <var>m</var> &lt; 0 and <var>m</var> &gt; 0 analytically without crossing any phase transition.`;
   }
-  const note = (R !== 'critical' && Math.abs(T-1) < 0.05 && Math.abs(h) < 0.02)
-    ? `<p class="note">Near (<var>T</var><sub>c</sub>, 0) the landscape becomes very shallow: barriers scale as (1 − <var>T</var>/<var>T</var><sub>c</sub>)².</p>` : '';
-  const r = resp(T,h,st.m), fpp = -1 + T/(1 - st.m*st.m);
-  const key = [['State <var>m</var>',f3(st.m)],['Minima',A.mins.length + (A.coex ? ' (equal)' : '')],['Barrier Δ<var>F</var>',fmtE(A.barrier)],['Susceptibility χ',isFinite(r.chi)?fmtE(r.chi):'∞']];
-  const extra = [['<var>T</var> / <var>T</var><sub>c</sub>',f3(T)],['Field <var>h</var>',f4(h)],["Curvature <var>f</var>''(<var>m</var>)",isFinite(fpp)?fmtE(fpp):'∞'],['Specific heat <var>C</var>',isFinite(r.C)?fmtE(r.C):'0 ↔ 1.5']];
+
+  const note = (R !== 'tricritical' && Math.hypot(av, bv) < 0.08 && Math.abs(hv) < 0.02)
+    ? `<p class="note">Near the tricritical point (0, 0, 0) the sextic landscape is extremely flat: barriers shrink rapidly as <var>b</var> → 0.</p>` : '';
+  const r = resp(av,bv,st.m), fpp = d2f(av,bv,st.m);
+  const key = [['State <var>m</var>',f3(st.m)],['Minima',A.mins.length + (A.coex ? ` (${glob.length} eq)` : '')],['Barrier Δ<var>F</var>',fmtE(A.barrier)],['Susceptibility χ',isFinite(r.chi)?fmtE(r.chi):'∞']];
+  const extra = [['Coeff <var>a</var>',f3(av)],['Coeff <var>b</var>',f3(bv)],["Curvature <var>f</var>''(<var>m</var>)",isFinite(fpp)?fmtE(fpp):'∞'],['Excess Δ<var>C</var>',isFinite(r.C)?fmtE(r.C):'∞']];
   const wasOpen = $('info').querySelector('details')?.open;
   $('info').innerHTML = `
     <div class="info-top"><span class="badge" style="color:${bc}">${badge.toUpperCase()}</span><h3>${title}</h3></div>
@@ -749,9 +1139,12 @@ function renderInfo(){
 function updateSystem(A){
   const rnd = () => Math.random() < 0.5 ? -1 : 1;
   if (st.mode === 'eq' || st.m === null || !isFinite(st.m)){
-    const g = A.mins.filter(p => p.global);
+    const g = A.glob;
     if (g.length === 1) st.m = g[0].m;
-    else { const side = (st.m !== null && Math.abs(st.m) > 1e-6) ? Math.sign(st.m) : rnd(); st.m = side > 0 ? g[g.length-1].m : g[0].m; }
+    else {
+      if (st.m !== null) st.m = g.reduce((p,q) => Math.abs(p.m - st.m) <= Math.abs(q.m - st.m) ? p : q).m;
+      else st.m = rnd() > 0 ? g[g.length-1].m : g[0].m;
+    }
     return;
   }
   let m = st.m;
@@ -759,16 +1152,20 @@ function updateSystem(A){
   let lo = -Infinity, hi = Infinity;
   for (const mx of A.maxs){ if (mx.m < m) lo = Math.max(lo,mx.m); else hi = Math.min(hi,mx.m); }
   const c = A.mins.filter(p => p.m > lo && p.m < hi);
-  st.m = (c.length ? c : A.mins).reduce((a,b) => Math.abs(a.m-m) <= Math.abs(b.m-m) ? a : b).m;
+  st.m = (c.length ? c : A.mins).reduce((p,q) => Math.abs(p.m-m) <= Math.abs(q.m-m) ? p : q).m;
 }
 
 /* ================= TOURS ================= */
 const PRESETS = {
-  first:  {mode:'eq',    dur:9000,  path:t => ({T:0.6, h:-0.35*Math.cos(2*Math.PI*t)})},
-  hyst:   {mode:'track', dur:10000, path:t => ({T:0.6, h:-0.35*Math.cos(2*Math.PI*t)})},
-  second: {mode:'eq',    dur:11000, path:t => { const c = Math.cos(2*Math.PI*t); return {T:1 + 0.7*Math.sign(c)*Math.pow(Math.abs(c),1.8), h:0}; }},
-  cross:  {mode:'eq',    dur:8000,  path:t => ({T:1.4, h:-0.4*Math.cos(2*Math.PI*t)})},
-  around: {mode:'eq',    dur:10000, path:t => { const th = -0.75*Math.PI*Math.cos(2*Math.PI*t); return {T:1 + 0.6*Math.cos(th), h:0.3*Math.sin(th)}; }},
+  second: {mode:'eq',    dur:10000, path:t => { const c = Math.cos(2*Math.PI*t); return {a: 0.65*Math.sign(c)*Math.pow(Math.abs(c),1.6), b: 0.85, h: 0}; }},
+  tri:    {mode:'eq',    dur:12000, path:t => {
+    const bv = 1.35*Math.cos(2*Math.PI*t);
+    const av = bv >= 0 ? 0 : a1st(bv);
+    return {a: av, b: bv, h: 0};
+  }},
+  firstA: {mode:'eq',    dur:10000, path:t => ({a: 0.27 - 0.34*Math.cos(2*Math.PI*t), b: -1.2, h: 0})},
+  wings:  {mode:'eq',    dur:10000, path:t => ({a: 0.34, b: -1.2, h: -0.32*Math.cos(2*Math.PI*t)})},
+  hyst:   {mode:'track', dur:11000, path:t => ({a: 0.34, b: -1.2, h: -0.34*Math.cos(2*Math.PI*t)})},
 };
 function startAnim(key){
   if (st.anim && st.anim.key === key){ stopAnim(); return; }
@@ -787,15 +1184,17 @@ function stopAnim(){
 function stepAnim(ts){
   const a = st.anim; if (a.t0 === null) a.t0 = ts;
   const p = a.P.path(((ts - a.t0)/a.P.dur) % 1);
-  st.T = p.T; st.h = p.h; dirty = true;
+  st.a = p.a; st.b = p.b; st.h = p.h; dirty = true;
 }
 
 /* ================= MAIN LOOP ================= */
 let dirty = true, feEase = false;
 function update(){
-  const A = analyze(st.T, st.h); st.A = A; updateSystem(A); st.R = region(st.T, st.h);
+  const A = analyze(st.a, st.b, st.h); st.A = A; updateSystem(A); st.R = region(st.a, st.b, st.h, A);
   const last = st.trail[st.trail.length-1];
-  if (!last || last[0] !== st.T || last[1] !== st.h || last[2] !== st.m){ st.trail.push([st.T, st.h, st.m]); if (st.trail.length > 900) st.trail.shift(); }
+  if (!last || last[0] !== st.a || last[1] !== st.b || last[2] !== st.h || last[3] !== st.m){
+    st.trail.push([st.a, st.b, st.h, st.m]); if (st.trail.length > 900) st.trail.shift();
+  }
   drawPD(); drawMH(); drawMT(); drawP3(); renderInfo(); syncSliders();
 }
 function loop(ts){
@@ -806,63 +1205,116 @@ function loop(ts){
 }
 
 /* ================= INTERACTION ================= */
-function setTH(T,h){
-  st.T = Math.round(clamp(T,TMIN,TMAX)*1e4)/1e4;
-  st.h = Math.round(clamp(h,-HMAX,HMAX)*1e5)/1e5; if (st.h === 0) st.h = 0;
+function setABH(a,b,h){
+  st.a = Math.round(clamp(a,AMIN,AMAX)*1e4)/1e4; if (Object.is(st.a,-0)) st.a = 0;
+  st.b = Math.round(clamp(b,BMIN,BMAX)*1e4)/1e4; if (Object.is(st.b,-0)) st.b = 0;
+  st.h = Math.round(clamp(h,-HMAX,HMAX)*1e5)/1e5; if (Object.is(st.h,-0)) st.h = 0;
   dirty = true;
 }
-function setFromPx(px,py){
+// Main diagram (#pd) explores (a, b) on the zero-field plane (Shift keeps any non-zero h)
+function setFromPD(px,py,keepH=false){
   const ax = st.pdAx; if (!ax) return;
-  let T = ax.iX(px), h = ax.iY(py);
+  let av = ax.iX(px), bv = ax.iY(py);
   if (st.snap){
-    if (Math.hypot(px-ax.X(1), py-ax.Y(0)) < 12){ T = 1; h = 0; }
-    else { if (Math.abs(py-ax.Y(0)) < 7) h = 0; if (Math.abs(px-ax.X(1)) < 5) T = 1; }
+    if (Math.hypot(px - ax.X(0), py - ax.Y(0)) < 12){ av = 0; bv = 0; }
+    else if (bv > 0 && Math.abs(px - ax.X(0)) < 7){ av = 0; }
+    else if (bv < 0){
+      const aOn1st = a1st(bv);
+      if (aOn1st <= AMAX && Math.abs(px - ax.X(aOn1st)) < 8){ av = aOn1st; }
+      else if (Math.abs(py - ax.Y(0)) < 6) bv = 0;
+      else if (Math.abs(px - ax.X(0)) < 5) av = 0;
+    } else if (Math.abs(py - ax.Y(0)) < 6) bv = 0;
   }
-  setTH(T,h);
+  setABH(av, bv, keepH ? st.h : 0);
 }
-const evPx = e => { const r = cvPD.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-cvPD.addEventListener('pointerdown', e => { if (st.anim) stopAnim(); cvPD.setPointerCapture(e.pointerId); st.drag = true; st.trail = []; setFromPx(...evPx(e)); cvPD.focus(); });
-cvPD.addEventListener('pointermove', e => { if (st.drag) setFromPx(...evPx(e)); });
-cvPD.addEventListener('pointerup', () => { st.drag = false; });
-cvPD.addEventListener('pointercancel', () => { st.drag = false; });
+// Bottom-right diagram (#p3) explores (a, h) at current b
+function setFromAH(px,py){
+  const ax = st.ahAx; if (!ax) return;
+  let av = ax.iX(px), hv = ax.iY(py);
+  const bv = st.b;
+  if (st.snap){
+    if (bv >= 0){
+      if (Math.hypot(px - ax.X(0), py - ax.Y(0)) < 10){ av = 0; hv = 0; }
+      else { if (Math.abs(py - ax.Y(0)) < 6) hv = 0; if (Math.abs(px - ax.X(0)) < 5) av = 0; }
+    } else {
+      const a1 = a1st(bv), aw = aWing(bv), hw = hWing(bv);
+      if (Math.hypot(px - ax.X(a1), py - ax.Y(0)) < 9){ av = a1; hv = 0; }
+      else if (aw <= AMAX && hw <= HMAX && Math.hypot(px - ax.X(aw), py - ax.Y(hw)) < 9){ av = aw; hv = hw; }
+      else if (aw <= AMAX && hw <= HMAX && Math.hypot(px - ax.X(aw), py - ax.Y(-hw)) < 9){ av = aw; hv = -hw; }
+      else {
+        const wi = wingInfo(av, bv);
+        if (wi && Math.abs(py - ax.Y(wi.h)) < 6) hv = wi.h;
+        else if (wi && Math.abs(py - ax.Y(-wi.h)) < 6) hv = -wi.h;
+        else if (Math.abs(py - ax.Y(0)) < 6) hv = 0;
+        if (Math.abs(px - ax.X(0)) < 5) av = 0;
+      }
+    }
+  }
+  setABH(av, bv, hv);
+}
+
+const evPx = (cv,e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+cvPD.addEventListener('pointerdown', e => { if (st.anim) stopAnim(); cvPD.setPointerCapture(e.pointerId); st.drag = 'pd'; st.trail = []; setFromPD(...evPx(cvPD,e), e.shiftKey); cvPD.focus(); });
+cvPD.addEventListener('pointermove', e => { if (st.drag === 'pd') setFromPD(...evPx(cvPD,e), e.shiftKey); });
+cvPD.addEventListener('pointerup', () => { st.drag = null; });
+cvPD.addEventListener('pointercancel', () => { st.drag = null; });
+
+cvP3.addEventListener('pointerdown', e => { if (st.anim) stopAnim(); cvP3.setPointerCapture(e.pointerId); st.drag = 'ah'; st.trail = []; setFromAH(...evPx(cvP3,e)); cvP3.focus(); });
+cvP3.addEventListener('pointermove', e => { if (st.drag === 'ah') setFromAH(...evPx(cvP3,e)); });
+cvP3.addEventListener('pointerup', () => { st.drag = null; });
+cvP3.addEventListener('pointercancel', () => { st.drag = null; });
+
 cvPD.addEventListener('keydown', e => {
-  const f = e.shiftKey; let dT = 0, dh = 0;
+  const f = e.shiftKey; let da = 0, db = 0;
   switch (e.key){
-    case 'ArrowLeft':  dT = -(f ? 0.001 : 0.01); break;
-    case 'ArrowRight': dT =  (f ? 0.001 : 0.01); break;
+    case 'ArrowLeft':  da = -(f ? 0.002 : 0.015); break;
+    case 'ArrowRight': da =  (f ? 0.002 : 0.015); break;
+    case 'ArrowUp':    db =  (f ? 0.005 : 0.025); break;
+    case 'ArrowDown':  db = -(f ? 0.005 : 0.025); break;
+    default: return;
+  }
+  e.preventDefault(); if (st.anim) stopAnim(); setABH(st.a + da, st.b + db, st.h);
+});
+cvP3.addEventListener('keydown', e => {
+  const f = e.shiftKey; let da = 0, dh = 0;
+  switch (e.key){
+    case 'ArrowLeft':  da = -(f ? 0.002 : 0.015); break;
+    case 'ArrowRight': da =  (f ? 0.002 : 0.015); break;
     case 'ArrowUp':    dh =  (f ? 0.0005 : 0.005); break;
     case 'ArrowDown':  dh = -(f ? 0.0005 : 0.005); break;
     default: return;
   }
-  e.preventDefault(); if (st.anim) stopAnim(); setTH(st.T + dT, st.h + dh);
+  e.preventDefault(); if (st.anim) stopAnim(); setABH(st.a + da, st.b, st.h + dh);
 });
-$('sT').addEventListener('input', e => { if (st.anim) stopAnim(); setTH(+e.target.value, st.h); });
-$('sH').addEventListener('input', e => { if (st.anim) stopAnim(); setTH(st.T, +e.target.value); });
+
+$('sA').addEventListener('input', e => { if (st.anim) stopAnim(); setABH(+e.target.value, st.b, st.h); });
+$('sB').addEventListener('input', e => { if (st.anim) stopAnim(); setABH(st.a, +e.target.value, st.h); });
+$('sH').addEventListener('input', e => { if (st.anim) stopAnim(); setABH(st.a, st.b, +e.target.value); });
 function syncSliders(){
-  if (document.activeElement !== $('sT')) $('sT').value = st.T;
+  if (document.activeElement !== $('sA')) $('sA').value = st.a;
+  if (document.activeElement !== $('sB')) $('sB').value = st.b;
   if (document.activeElement !== $('sH')) $('sH').value = st.h;
-  $('vT').textContent = st.T.toFixed(3); $('vH').textContent = st.h.toFixed(4);
+  $('vA').textContent = st.a.toFixed(3); $('vB').textContent = st.b.toFixed(3); $('vH').textContent = st.h.toFixed(4);
 }
 function seg(id,cb){ const el = $(id); el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; setSeg(id,b.dataset.v); cb(b.dataset.v); }); }
 function setSeg(id,v){ $(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.v === v)); }
 seg('segMode', v => { st.mode = v; dirty = true; });
 seg('segView', v => { st.view = v; st.yJump = true; dirty = true; });
-seg('segP3',   v => { st.p3 = v; dirty = true; });
 document.querySelectorAll('[data-p]').forEach(b => b.addEventListener('click', () => startAnim(b.dataset.p)));
 $('stop').addEventListener('click', stopAnim);
 $('snap').addEventListener('change', e => { st.snap = e.target.checked; });
 $('zoom').addEventListener('change', e => { st.zoom = e.target.checked; st.yJump = true; dirty = true; });
 window.addEventListener('resize', () => { dirty = true; });
 
-// optional URL parameters, e.g. ?T=1&h=0&view=helm&mode=track&plot=chi&preset=hyst
 const q = new URLSearchParams(location.search);
-if (q.has('T') || q.has('h')) setTH(q.has('T') ? +q.get('T') : st.T, q.has('h') ? +q.get('h') : st.h);
+if (q.has('a') || q.has('b') || q.has('h')){
+  setABH(q.has('a') ? +q.get('a') : st.a, q.has('b') ? +q.get('b') : st.b, q.has('h') ? +q.get('h') : st.h);
+}
 if (q.get('view') === 'helm'){ st.view = 'helm'; setSeg('segView','helm'); }
 if (q.get('mode') === 'track'){ st.mode = 'track'; setSeg('segMode','track'); }
-if (q.get('plot') === 'chi'){ st.p3 = 'chi'; setSeg('segP3','chi'); }
 if (q.get('preset') && PRESETS[q.get('preset')]) startAnim(q.get('preset'));
 
-buildHeat();
+buildHeatAB();
 requestAnimationFrame(loop);
 })();
 </script>
